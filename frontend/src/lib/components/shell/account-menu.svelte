@@ -11,6 +11,7 @@
 	import { setModeInstantly } from '#lib/utils/color-theme-util.ts';
 	import { signOut } from '#lib/utils/sign-out-util.ts';
 	import { cn } from '@pocket-id/ui/utils';
+	import ChevronDown from '~icons/solar/alt-arrow-down-linear';
 	import IdCard from '~icons/solar/user-id-bold';
 	import LogOut from '~icons/solar/logout-2-bold';
 	import Plug from '~icons/solar/plug-circle-bold';
@@ -22,10 +23,13 @@
 		variant,
 		version
 	}: {
-		// row: the sidebar's account row; rail: the avatar at the foot of the rail; avatar: the phone top bar and the top bar layout
-		variant: 'row' | 'rail' | 'avatar';
+		// row: the sidebar's account row; rail: the avatar at the foot of the rail; avatar: the phone top bar and the top bar layout; bar: the name and email in the console layout's bar
+		variant: 'row' | 'rail' | 'avatar' | 'bar';
 		version?: string;
 	} = $props();
+
+	// The menu opens downwards from a bar at the top of the window and upwards from a sidebar's foot
+	const onTop = $derived(variant === 'avatar' || variant === 'bar');
 
 	let open = $state(false);
 	let jumping = $state(false);
@@ -66,22 +70,32 @@
 							<button
 								{...props}
 								type="button"
-								aria-label={variant === 'row' ? undefined : m.account_menu()}
+								aria-label={variant === 'row' || variant === 'bar' ? undefined : m.account_menu()}
 								class={cn(
 									'focus-visible:outline-ring flex items-center rounded-sm outline-offset-[-2px] focus-visible:outline-2',
 									variant === 'row' &&
 										'text-fg hover:bg-fill-hover data-[state=open]:bg-fill-selected h-9 w-full gap-2.5 px-2.5 text-start text-sm transition-colors duration-(--dur-fast) active:scale-(--press-scale)',
 									variant === 'rail' &&
 										'hover:bg-fill-hover data-[state=open]:bg-fill-selected size-9 justify-center',
-									variant === 'avatar' && 'rounded-full'
+									variant === 'avatar' && 'rounded-full',
+									variant === 'bar' &&
+										'text-fg hover:bg-fill-hover data-[state=open]:bg-fill-selected h-11 max-w-64 min-w-0 gap-2.5 px-2 text-start transition-colors duration-(--dur-fast)'
 								)}
 							>
-								<Avatar.Root class={variant === 'avatar' ? 'size-8' : 'size-5'}>
+								<Avatar.Root class={onTop ? 'size-8' : 'size-5'}>
 									<Avatar.Image src={cachedProfilePicture.getUrl($userStore.id)} alt="" />
 									<Avatar.Fallback>{$userStore.firstName?.[0]}</Avatar.Fallback>
 								</Avatar.Root>
 								{#if variant === 'row'}
 									<span class="min-w-0 truncate">{name}</span>
+								{:else if variant === 'bar'}
+									<span class="flex min-w-0 flex-col">
+										<span class="text-caption truncate font-medium">{name}</span>
+										<span class="text-micro text-fg-muted truncate font-normal">
+											{$userStore.email || $userStore.username}
+										</span>
+									</span>
+									<ChevronDown class="text-fg-muted size-3.5 shrink-0" />
 								{/if}
 							</button>
 						{/snippet}
@@ -95,8 +109,8 @@
 
 		<DropdownMenu.Content
 			class="bg-surface-raised w-60"
-			side={variant === 'avatar' ? 'bottom' : 'top'}
-			align={variant === 'avatar' ? 'end' : 'start'}
+			side={onTop ? 'bottom' : 'top'}
+			align={onTop ? 'end' : 'start'}
 			data-jumping={jumping || undefined}
 		>
 			<div class="flex items-center gap-3 px-2 py-2">

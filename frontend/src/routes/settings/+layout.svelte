@@ -57,8 +57,11 @@
 	const Shell = $derived(shells[appearance.saved.layout]);
 
 	// List pages run gutter to gutter, the other pages keep the centered column
+	// So do the pages the console layout fills with cards
 	const listPage = $derived(
 		[
+			'/settings/admin',
+			...(appearance.saved.layout === 'console' ? ['/settings/apps'] : []),
 			'/settings/admin/users',
 			'/settings/admin/user-groups',
 			'/settings/admin/clients',

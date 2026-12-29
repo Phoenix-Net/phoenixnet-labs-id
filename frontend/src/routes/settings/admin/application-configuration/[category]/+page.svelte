@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appearance } from '#lib/components/appearance/appearance.svelte.ts';
 	import DocsLink from '#lib/components/docs-link.svelte';
 	import AttentionBanner from '#lib/components/attention-banner.svelte';
 	import PageHeader from '#lib/components/page-header.svelte';
@@ -40,6 +41,7 @@
 		appConfigStore.set({ ...$appConfigStore, ...appConfig });
 	}
 
+	const consoleLayout = $derived(appearance.saved.layout === 'console');
 	const appName = $derived($appConfigStore.appName);
 
 	const tabs: { id: Category; label: string; intro: () => string; docs?: string }[] = $derived([
@@ -133,14 +135,15 @@
 </svelte:head>
 
 <div class="flex flex-col">
-	<PageHeader title={m.configuration()} description={intro} />
+	<PageHeader title={consoleLayout ? current.label : m.configuration()} description={intro} />
 
 	<Tabs.Root
 		bind:value={() => data.category, openCategory}
 		activationMode="manual"
 		class="mt-4 gap-0"
 	>
-		<div class="flex shadow-[inset_0_-1px_0_var(--border)]">
+		<!-- The console layout's sidebar lists the categories, so the tabs only show where the sidebar doesn't fit -->
+		<div class="flex shadow-[inset_0_-1px_0_var(--border)] in-data-console:lg:hidden">
 			<div class="scroll-fade-x min-w-0 scroll-px-6 [scrollbar-width:none] overflow-x-auto">
 				<Tabs.List
 					variant="line"

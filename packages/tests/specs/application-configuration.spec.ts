@@ -416,6 +416,49 @@ test('should save the appearance for everyone', async ({ page }) => {
 	expect(JSON.parse(appearance.value).layout).toBe('classic');
 });
 
+test('should switch to the console layout with its own admin menu', async ({ page }) => {
+	await page.goto(`${configUrl}/appearance`);
+	await page.getByRole('radio', { name: 'Console', exact: true }).click();
+	await saveUnsavedChanges(page);
+
+	// The categories move into the sidebar, whose sections fold
+	const nav = page.getByRole('navigation', { name: 'Main' });
+	await expect(nav.getByRole('link', { name: 'Appearance' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+
+	// The sidebar respects unsaved changes like the tabs do
+	await nav.getByRole('link', { name: 'General' }).click();
+	const appName = page.getByLabel('Application name', { exact: true });
+	const savedName = await appName.inputValue();
+	await appName.fill('Kept In Console');
+	await nav.getByRole('link', { name: 'Email' }).click();
+	await expect(page).toHaveURL(`${configUrl}/general`);
+	await page.getByRole('button', { name: 'Discard', exact: true }).click();
+	await expect(appName).toHaveValue(savedName);
+
+	await expect(nav.getByRole('link', { name: 'Users' })).toBeHidden();
+	await nav.getByRole('button', { name: 'Directory' }).click();
+	await nav.getByRole('link', { name: 'Users' }).click();
+	await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible();
+
+	// The filters sit beside the table
+	await page.getByRole('tab', { name: /^Admins/ }).click();
+	await expect(page.getByRole('row', { name: /Tim Cook/ })).toBeVisible();
+	await expect(page.getByRole('row', { name: /Craig Federighi/ })).toBeHidden();
+
+	await nav.getByRole('link', { name: 'Overview' }).click();
+	await expect(page.getByRole('region', { name: 'At a glance' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Recent activity' })).toBeVisible();
+
+	// The apps leave the admin menu, which the sidebar's foot leads back to
+	await page.getByRole('link', { name: 'My apps' }).click();
+	await expect(page.getByRole('link', { name: 'Nextcloud', exact: true }).first()).toBeVisible();
+	await page.getByRole('link', { name: 'Admin', exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+});
+
 test('should switch the sign-in layout to the login widget and back', async ({ page }) => {
 	await page.goto(`${configUrl}/appearance`);
 	const widget = page.getByRole('radio', { name: 'Login widget', exact: true });

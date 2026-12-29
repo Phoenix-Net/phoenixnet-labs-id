@@ -90,15 +90,26 @@
 					{/each}
 				</div>
 			</div>
-			<div class="page">
-				<div class="head">
-					<i class="bar title"></i>
-					<i class="button"></i>
+			{#if shown === 'console'}
+				<div class="main">
+					<div class="band"><i class="search"></i><i class="button"></i></div>
+					<div class="cards">
+						{#each { length: 8 }, i (i)}
+							<i class="app"><u></u><b></b></i>
+						{/each}
+					</div>
 				</div>
-				{#each [54, 40, 48] as width, i (i)}
-					<i class="row"><b style:width="{width}%"></b></i>
-				{/each}
-			</div>
+			{:else}
+				<div class="page">
+					<div class="head">
+						<i class="bar title"></i>
+						<i class="button"></i>
+					</div>
+					{#each [54, 40, 48] as width, i (i)}
+						<i class="row"><b style:width="{width}%"></b></i>
+					{/each}
+				</div>
+			{/if}
 		{/if}
 	</div>
 </div>
@@ -171,7 +182,8 @@
 		background: var(--sidebar);
 	}
 
-	.sidebar .side {
+	.sidebar .side,
+	.console .side {
 		box-shadow: inset -1px 0 0 var(--border);
 	}
 
@@ -252,6 +264,64 @@
 	.classic .page {
 		padding: 3cqw 3.6cqw;
 		box-shadow: inset 0 0 0 1px var(--border);
+	}
+
+	/* Console lays a search field and app cards on the background */
+	.console .main {
+		display: flex;
+		min-width: 0;
+		flex: 1;
+		flex-direction: column;
+		gap: 3cqw;
+		padding: 3cqw 3.6cqw;
+	}
+
+	.console .band {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.console .search {
+		width: 45%;
+		height: 3.8cqw;
+		border-radius: calc(1cqw * var(--k));
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--border);
+	}
+
+	.console .cards {
+		display: grid;
+		flex: 1;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 2.4cqw;
+	}
+
+	.console .app {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2cqw;
+		border-radius: calc(1.4cqw * var(--k));
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--border);
+	}
+
+	.console .app u {
+		width: 5cqw;
+		height: 5cqw;
+		border-radius: calc(1.2cqw * var(--k));
+		background: var(--primary-control);
+		opacity: 0.85;
+	}
+
+	.console .app b {
+		width: 50%;
+		height: 1.2cqw;
+		border-radius: 1cqw;
+		background: var(--fg-muted);
+		opacity: 0.45;
 	}
 
 	.backdrop .side,
