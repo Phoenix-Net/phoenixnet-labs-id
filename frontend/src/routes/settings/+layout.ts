@@ -28,10 +28,12 @@ export const load: LayoutLoad = async ({ depends, parent, untrack }) => {
 	// In this case, we assume the version is up to date.
 	// Only release builds (e.g. "2.19.1") can need an update, since next builds (e.g. "v2.19.1-next") are built ahead of the latest release and other builds carry their commit.
 	// The latest version is cached on the server, so right after an upgrade it can still name an older release, which must not count as an update
+	// The builds of the PhoenixNet-Labs branch are compared as the release they are based on
+	const upstreamVersion = currentVersion.replace(/-PNL$/, '');
 	const isUpToDate =
 		!newestVersion ||
-		!/^\d+\.\d+\.\d+$/.test(currentVersion) ||
-		newestVersion.localeCompare(currentVersion, undefined, { numeric: true }) <= 0;
+		!/^\d+\.\d+\.\d+$/.test(upstreamVersion) ||
+		newestVersion.localeCompare(upstreamVersion, undefined, { numeric: true }) <= 0;
 
 	const versionInformation: AppVersionInformation = {
 		currentVersion,

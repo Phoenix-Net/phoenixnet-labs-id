@@ -18,6 +18,9 @@ import (
 // A build without a release version counts as the newest version, so a wrong -ldflags path would make every release build act as the newest
 var Current string
 
+// orgSuffix marks the builds of the PhoenixNet-Labs branch
+const orgSuffix = "-PNL"
+
 func init() {
 	if Current == "" {
 		Current = commit()
@@ -50,6 +53,12 @@ func commit() string {
 	return revision
 }
 
+// Upstream returns the Pocket ID version this build is based on, without the suffix of the PhoenixNet-Labs branch
+// Semver reads the suffix as a pre-release, so comparing it would make this build older than the very release it is based on
+func Upstream() string {
+	return strings.TrimSuffix(Current, orgSuffix)
+}
+
 // newestKey is the key of the kv row that holds the newest version without its "v" prefix
 const newestKey = "newest_version"
 
@@ -72,11 +81,11 @@ func RecordNewest(ctx context.Context, tx *gorm.DB) (older bool, err error) {
 	if isOlder(*row.Value) {
 		return true, nil
 	}
-	if !isRelease(Current) {
+	if !isRelease(Upstream()) {
 		return false, nil
 	}
 
-	err = tx.WithContext(ctx).Model(&model.KV{}).Where("key = ?", newestKey).Update("value", strings.TrimPrefix(Current, "v")).Error
+	err = tx.WithContext(ctx).Model(&model.KV{}).Where("key = ?", newestKey).Update("value", strings.TrimPrefix(Upstream(), "v")).Error
 	return false, err
 }
 
@@ -95,7 +104,7 @@ func IsOlderThanNewest(ctx context.Context, db *gorm.DB) (bool, error) {
 
 // isOlder reports whether this build is older than recorded, which it never is when either is not a release version
 func isOlder(recorded string) bool {
-	return isRelease(Current) && isRelease(recorded) && semver.Compare(withPrefix(Current), withPrefix(recorded)) < 0
+	return isRelease(Upstream()) && isRelease(recorded) && semver.Compare(withPrefix(Upstream()), withPrefix(recorded)) < 0
 }
 
 // isRelease reports whether version is a full release version, which a commit made only of digits, such as "1234567", is not although semver reads it as major version 1234567

@@ -56,7 +56,8 @@ func (j *heartbeatJob) createBody(instanceID string) error {
 		Version    string `json:"version"`
 		InstanceID string `json:"instance_id"`
 	}{
-		Version:    version.Current,
+		// The project's statistics count releases, and the suffix would tell them whose instance this is
+		Version:    version.Upstream(),
 		InstanceID: instanceID,
 	})
 	if err != nil {
