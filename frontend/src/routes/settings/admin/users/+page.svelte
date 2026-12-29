@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { appearance } from '#lib/components/appearance/appearance.svelte.ts';
 	import PageHeader from '#lib/components/page-header.svelte';
 	import AdvancedTable from '#lib/components/table/advanced-table.svelte';
 	import { Badge } from '@pocket-id/ui/badge';
@@ -65,6 +66,7 @@
 	const loadedUsers = new SvelteMap<string, User>();
 	const selectedUsers = $derived(selectedIds.map((id) => loadedUsers.get(id)).filter((u) => !!u));
 
+	const consoleLayout = $derived(appearance.saved.layout === 'console');
 	const signupsOn = $derived($appConfigStore.allowUserSignups !== 'disabled');
 	const verificationOn = $derived($appConfigStore.emailVerification !== 'disabled');
 	const ldapManaged = (user: User) => !!user.ldapId && $appConfigStore.ldapEnabled;
@@ -235,6 +237,35 @@
 	</span>
 {/snippet}
 
+{#snippet scopeTabs(orientation: 'horizontal' | 'vertical')}
+	<Tabs.Root
+		bind:value={scope}
+		{orientation}
+		onValueChange={() => {
+			selectedIds = [];
+			tableRef?.refresh();
+		}}
+	>
+		<Tabs.List
+			aria-label={m.user_filters()}
+			class={cn(orientation === 'vertical' && 'w-full gap-0.5')}
+		>
+			{#each scopes as [value, label] (value)}
+				<Tabs.Trigger
+					{value}
+					class={cn(
+						orientation === 'vertical' &&
+							'hover:bg-fill-hover *:w-full data-[state=active]:bg-[color-mix(in_oklab,var(--primary-control)_10%,transparent)] [&>span>span]:justify-between'
+					)}
+				>
+					{label}
+					<span class="text-fg-muted tabular-nums">{counts[value]}</span>
+				</Tabs.Trigger>
+			{/each}
+		</Tabs.List>
+	</Tabs.Root>
+{/snippet}
+
 <div class="flex flex-col">
 	<PageHeader
 		title={m.users()}
@@ -253,123 +284,129 @@
 		{/snippet}
 	</PageHeader>
 
-	<!-- On phones the selection bar sticks below the 52px top bar, above the table's sticky action cells -->
-	<div
-		class={cn(
-			'mt-10 flex min-h-(--h-md) flex-wrap items-center gap-x-3 gap-y-2',
-			selectedIds.length > 0 &&
-				'max-sm:bg-surface max-sm:sticky max-sm:top-[52px] max-sm:z-(--z-nav) max-sm:py-2'
-		)}
-	>
-		{#if selectedIds.length > 0}
-			<span class="text-control text-fg font-medium tabular-nums" aria-live="polite">
-				{m.count_selected({ count: selectedIds.length })}
-			</span>
-			<Button variant="ghost" size="sm" class="text-fg-muted" onclick={() => (selectedIds = [])}>
-				{m.clear_selection()}
-			</Button>
-			<Button variant="secondary" size="sm" onclick={() => (groupPickerOpen = true)}>
-				<UsersRoundIcon />
-				{m.add_to_groups_ellipsis()}
-			</Button>
-			{#if bulkEditable.some((u) => !u.disabled)}
-				<Button
-					variant="secondary"
-					size="sm"
-					onclick={() =>
-						confirmDisableUsers(
-							bulkEditable.filter((u) => !u.disabled),
-							afterBulk
-						)}
-				>
-					<UserXIcon />
-					{m.disable_ellipsis()}
+	<!-- The console layout frames the search, the filters and the table as one card with the filters beside the table -->
+	<div class={cn('mt-10', consoleLayout && 'overflow-clip rounded-lg border')}>
+		<!-- On phones the selection bar sticks below the 52px top bar, above the table's sticky action cells -->
+		<div
+			class={cn(
+				'flex min-h-(--h-md) flex-wrap items-center gap-x-3 gap-y-2',
+				consoleLayout && 'bg-surface-sunken **:data-[slot=input-group]:bg-surface border-b p-3',
+				selectedIds.length > 0 &&
+					'max-sm:bg-surface max-sm:sticky max-sm:top-[52px] max-sm:z-(--z-nav) max-sm:py-2'
+			)}
+		>
+			{#if selectedIds.length > 0}
+				<span class="text-control text-fg font-medium tabular-nums" aria-live="polite">
+					{m.count_selected({ count: selectedIds.length })}
+				</span>
+				<Button variant="ghost" size="sm" class="text-fg-muted" onclick={() => (selectedIds = [])}>
+					{m.clear_selection()}
 				</Button>
-			{/if}
-			{#if bulkEditable.some((u) => u.disabled)}
-				<Button
-					variant="secondary"
-					size="sm"
-					onclick={() =>
-						enableUsers(
-							bulkEditable.filter((u) => u.disabled),
-							afterBulk
-						)}
-				>
-					<UserCheckIcon />
-					{m.enable()}
+				<Button variant="secondary" size="sm" onclick={() => (groupPickerOpen = true)}>
+					<UsersRoundIcon />
+					{m.add_to_groups_ellipsis()}
 				</Button>
-			{/if}
-			{#if bulkDeletable.length > 0}
-				<Button
-					variant="secondary"
-					size="sm"
-					onclick={() => confirmDeleteUsers(bulkDeletable, afterBulk)}
+				{#if bulkEditable.some((u) => !u.disabled)}
+					<Button
+						variant="secondary"
+						size="sm"
+						onclick={() =>
+							confirmDisableUsers(
+								bulkEditable.filter((u) => !u.disabled),
+								afterBulk
+							)}
+					>
+						<UserXIcon />
+						{m.disable_ellipsis()}
+					</Button>
+				{/if}
+				{#if bulkEditable.some((u) => u.disabled)}
+					<Button
+						variant="secondary"
+						size="sm"
+						onclick={() =>
+							enableUsers(
+								bulkEditable.filter((u) => u.disabled),
+								afterBulk
+							)}
+					>
+						<UserCheckIcon />
+						{m.enable()}
+					</Button>
+				{/if}
+				{#if bulkDeletable.length > 0}
+					<Button
+						variant="secondary"
+						size="sm"
+						onclick={() => confirmDeleteUsers(bulkDeletable, afterBulk)}
+					>
+						<Trash2Icon />
+						{m.delete_ellipsis()}
+					</Button>
+				{/if}
+			{:else}
+				<InputGroup.Root class="w-full sm:w-75">
+					<InputGroup.Input
+						bind:ref={searchInput}
+						bind:value={search}
+						placeholder={m.search_users()}
+						aria-label={m.search_users()}
+						type="search"
+						oninput={() => onSearch()}
+					/>
+					<InputGroup.Addon><SearchIcon /></InputGroup.Addon>
+				</InputGroup.Root>
+				<!-- The padding keeps focus rings visible inside the horizontal phone scroller -->
+				<div
+					class={cn(
+						'scroll-fade-x -m-1 max-w-full scroll-px-1 [scrollbar-width:none] overflow-x-auto p-1',
+						consoleLayout && 'lg:hidden'
+					)}
+					onfocusin={revealFocused}
 				>
-					<Trash2Icon />
-					{m.delete_ellipsis()}
-				</Button>
+					{@render scopeTabs('horizontal')}
+				</div>
 			{/if}
-		{:else}
-			<InputGroup.Root class="w-full sm:w-75">
-				<InputGroup.Input
-					bind:ref={searchInput}
-					bind:value={search}
-					placeholder={m.search_users()}
-					aria-label={m.search_users()}
-					type="search"
-					oninput={() => onSearch()}
-				/>
-				<InputGroup.Addon><SearchIcon /></InputGroup.Addon>
-			</InputGroup.Root>
-			<!-- The padding keeps focus rings visible inside the horizontal phone scroller -->
-			<div
-				class="scroll-fade-x -m-1 max-w-full scroll-px-1 [scrollbar-width:none] overflow-x-auto p-1"
-				onfocusin={revealFocused}
-			>
-				<Tabs.Root
-					bind:value={scope}
-					onValueChange={() => {
-						selectedIds = [];
+		</div>
+
+		<div class={cn(consoleLayout && 'lg:grid lg:grid-cols-[13rem_minmax(0,1fr)]')}>
+			{#if consoleLayout}
+				<div class="border-e p-2 max-lg:hidden">{@render scopeTabs('vertical')}</div>
+			{/if}
+			<div class="min-w-0">
+				<p
+					class={cn(
+						'text-caption text-fg-muted mt-4 mb-3 min-h-[18px] tabular-nums',
+						consoleLayout && 'px-4'
+					)}
+					aria-live="polite"
+				>
+					{countLine}
+				</p>
+
+				<AdvancedTable
+					id="user-list"
+					bind:this={tableRef}
+					bind:selectedIds
+					withoutSearch
+					frameless
+					query={search}
+					filtered={scope !== 'all'}
+					onClearQuery={() => {
+						search = '';
+						scope = 'all';
+						searchInput?.focus();
 						tableRef?.refresh();
 					}}
-				>
-					<Tabs.List aria-label={m.user_filters()}>
-						{#each scopes as [value, label] (value)}
-							<Tabs.Trigger {value}>
-								{label}
-								<span class="text-fg-muted tabular-nums">{counts[value]}</span>
-							</Tabs.Trigger>
-						{/each}
-					</Tabs.List>
-				</Tabs.Root>
+					fetchCallback={fetchUsers}
+					defaultSort={{ column: 'displayName', direction: 'asc' }}
+					onRowClick={(user) => goto(`/settings/admin/users/${user.id}`)}
+					{columns}
+					{actions}
+				/>
 			</div>
-		{/if}
+		</div>
 	</div>
-
-	<p class="text-caption text-fg-muted mt-4 mb-3 min-h-[18px] tabular-nums" aria-live="polite">
-		{countLine}
-	</p>
-
-	<AdvancedTable
-		id="user-list"
-		bind:this={tableRef}
-		bind:selectedIds
-		withoutSearch
-		query={search}
-		filtered={scope !== 'all'}
-		onClearQuery={() => {
-			search = '';
-			scope = 'all';
-			searchInput?.focus();
-			tableRef?.refresh();
-		}}
-		fetchCallback={fetchUsers}
-		defaultSort={{ column: 'displayName', direction: 'asc' }}
-		onRowClick={(user) => goto(`/settings/admin/users/${user.id}`)}
-		{columns}
-		{actions}
-	/>
 </div>
 
 <UserCreateSheet bind:open={createOpen} emailsVerifiedPerDefault={data.emailsVerifiedPerDefault} />

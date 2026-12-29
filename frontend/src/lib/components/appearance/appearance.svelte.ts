@@ -18,7 +18,7 @@ import { prefersReducedMotion } from 'svelte/motion';
 import { fromStore } from 'svelte/store';
 
 export type Mode = 'light' | 'dark';
-export type Layout = 'backdrop' | 'sidebar' | 'top-bar' | 'classic';
+export type Layout = 'backdrop' | 'sidebar' | 'top-bar' | 'classic' | 'console';
 export type SignInLayout = 'panel' | 'card' | 'widget';
 export type SurfaceRole = 'background' | 'sidebar' | 'surface';
 type Surfaces = Record<SurfaceRole, string>;
@@ -55,6 +55,11 @@ const layoutSurfaces: Record<Layout, Record<Mode, Surfaces>> = {
 	classic: {
 		light: recessed.light,
 		dark: { background: '#0f0f0f', sidebar: '#111111', surface: '#1a1a1a' }
+	},
+	// Console lays white cards on a light grey, beside a sidebar as white as the cards
+	console: {
+		light: { background: '#f5f5f5', sidebar: '#ffffff', surface: '#ffffff' },
+		dark: { background: '#0f0f0f', sidebar: '#161616', surface: '#1a1a1a' }
 	}
 };
 
@@ -89,6 +94,11 @@ export const layouts: { value: Layout; label: () => string; description: () => s
 		value: 'classic',
 		label: m.appearance_layout_classic,
 		description: m.appearance_layout_classic_description
+	},
+	{
+		value: 'console',
+		label: m.appearance_layout_console,
+		description: m.appearance_layout_console_description
 	}
 ];
 

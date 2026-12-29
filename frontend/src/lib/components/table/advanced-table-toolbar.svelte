@@ -32,7 +32,9 @@
 </script>
 
 {#if !withoutSearch || filterableColumns.length > 0}
-	<div class="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+	<div
+		class="in-data-table-frame:bg-surface-sunken in-data-table-frame:**:data-[slot=input-group]:bg-surface mb-3 flex flex-col gap-2 in-data-table-frame:mb-0 in-data-table-frame:border-b in-data-table-frame:p-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
+	>
 		{#if !withoutSearch}
 			<InputGroup.Root class="w-full sm:w-75">
 				<InputGroup.Input

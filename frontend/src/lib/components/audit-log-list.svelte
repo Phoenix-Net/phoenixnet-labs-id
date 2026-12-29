@@ -242,13 +242,13 @@
 <div>
 	<div
 		class={cn(
-			'transition-opacity duration-(--dur-base)',
+			'transition-opacity duration-(--dur-base) in-data-console:overflow-clip in-data-console:rounded-lg in-data-console:border in-data-console:[&>p]:border-b-0 in-data-console:[&>ul:last-child>li:last-child]:border-b-0',
 			isRefreshing && logs && 'pointer-events-none opacity-50 delay-(--t-dim-delay)'
 		)}
 		aria-busy={isRefreshing}
 	>
 		<div
-			class="bg-surface-sunken text-caption text-fg-muted mb-1 hidden h-10 grid-cols-(--columns) items-center gap-4 rounded-sm px-4 font-medium sm:grid"
+			class="bg-surface-sunken text-caption text-fg-muted mb-1 hidden h-10 grid-cols-(--columns) items-center gap-4 rounded-sm px-4 font-medium in-data-console:rounded-none sm:grid"
 			style:--columns={gridColumns}
 		>
 			{#each visibleColumns as column (column.key)}

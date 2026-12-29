@@ -10,6 +10,8 @@
 	--rail-w: 60px;
 	/* The height of a shell bar that sticks to the top of the window, which a page's own sticky panels stay below */
 	--clear-top: 0px;
+	/* The primary color as text, moved towards the foreground because the control color only passes the contrast of icons and borders */
+	--fg-accent: color-mix(in oklab, var(--primary-control) 70%, var(--fg));
 
 	/* Phones show only the identity column, which already truncates at the free width of its cell */
 	@variant max-sm {

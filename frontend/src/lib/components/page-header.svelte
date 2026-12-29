@@ -97,7 +97,8 @@
 	</header>
 {:else}
 	<!-- Actions that leave the title too little room wrap under it instead of squeezing it -->
-	<header class="flex flex-wrap items-start gap-4">
+	<!-- The console layout puts them in a row below the title -->
+	<header class="flex flex-wrap items-start gap-4 in-data-console:sm:flex-col">
 		<div class="flex min-w-40 flex-1 flex-col gap-2">
 			{@render h1()}
 			{#if description}

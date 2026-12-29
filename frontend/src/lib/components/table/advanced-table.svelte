@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page as currentPage } from '$app/state';
 	import ActionsMenu from '#lib/components/actions-menu.svelte';
+	import { appearance } from '#lib/components/appearance/appearance.svelte.ts';
 	import ListPagination from '#lib/components/list-pagination.svelte';
 	import { Button } from '@pocket-id/ui/button';
 	import { Checkbox } from '@pocket-id/ui/checkbox';
@@ -29,6 +30,7 @@
 		id,
 		selectedIds = $bindable(),
 		withoutSearch = false,
+		frameless = false,
 		query: externalQuery,
 		filtered = false,
 		onClearQuery,
@@ -41,6 +43,8 @@
 		id: string;
 		selectedIds?: string[];
 		withoutSearch?: boolean;
+		// The page draws the console layout's card itself, because it holds more than the table
+		frameless?: boolean;
 		// The search of a page that brings its own search field, so no matches can be told apart from no data
 		query?: string;
 		// Whether a filter the page applies itself, outside the table's own facets, narrows the list
@@ -55,6 +59,8 @@
 		onRowClick?: (item: T) => void;
 		actions?: CreateAdvancedTableActions<T>;
 	} = $props();
+
+	const consoleLayout = $derived(appearance.saved.layout === 'console');
 
 	let items: Paginated<T> | undefined = $state();
 	let searchValue = $state('');
@@ -324,193 +330,203 @@
 	}
 </script>
 
-<AdvancedTableToolbar
-	columns={visibleColumns}
-	{requestOptions}
-	{searchValue}
-	bind:searchInput
-	{withoutSearch}
-	onSearch={async (search) => {
-		searchValue = search;
-		requestOptions.search = search;
-		await refresh();
-	}}
-	{onFilterChange}
-/>
+<!-- The console layout frames the toolbar and the table as one card, unless the page draws that frame around more than the table -->
+<div
+	data-table-frame={consoleLayout && !frameless ? '' : undefined}
+	class={cn(
+		consoleLayout &&
+			'[&_th]:bg-surface [&_th]:text-fg [&_tbody_tr:last-child]:border-b-0 [&_td_a]:text-(--fg-accent) [&_th]:rounded-none! [&_th]:font-semibold [&_th]:shadow-[inset_0_-1px_0_var(--border)] [&_th_button]:font-semibold',
+		consoleLayout && !frameless && 'overflow-clip rounded-lg border'
+	)}
+>
+	<AdvancedTableToolbar
+		columns={visibleColumns}
+		{requestOptions}
+		{searchValue}
+		bind:searchInput
+		{withoutSearch}
+		onSearch={async (search) => {
+			searchValue = search;
+			requestOptions.search = search;
+			await refresh();
+		}}
+		{onFilterChange}
+	/>
 
-{#if !items}
-	<!-- Fast responses replace the skeleton before it fades in, so it never flashes -->
-	<div aria-busy="true" class="transition-opacity delay-(--t-skeleton-delay) starting:opacity-0">
-		<Skeleton class="mb-1 h-10 w-full rounded-sm" />
-		{#each Array.from({ length: tablePreferences.current.length || 5 }, (_, i) => i) as i (i)}
-			<div class="flex h-(--row-2line) items-center border-b px-4">
-				<Skeleton class="h-3.5 w-2/5" />
-			</div>
-		{/each}
-	</div>
-{:else}
-	<!-- Refetches keep the old rows dimmed until the new page arrives, after a short delay so fast responses never flash -->
-	<div
-		in:fade={{ duration: cssMs('--dur-fast') }}
-		aria-busy={isRefreshing}
-		class={cn(
-			'@container transition-opacity duration-(--dur-base)',
-			isRefreshing && 'pointer-events-none opacity-50 delay-(--t-dim-delay)'
-		)}
-	>
-		<Table.Root bind:ref={tableRef} class="min-w-full table-auto">
-			<Table.Header>
-				<Table.Row>
-					{#if selectedIds}
-						<Table.Head class="w-10">
-							<Checkbox
-								checked={allChecked}
-								disabled={items.data.length === 0}
-								indeterminate={!allChecked &&
-									items.data.some((item) => selectedIds!.includes(item.id))}
-								aria-label={m.select_all_rows_on_this_page()}
-								onCheckedChange={(c: boolean) => onAllCheck(c as boolean)}
-							/>
-						</Table.Head>
-					{/if}
-
-					{#each visibleColumns as column, i (column.key ?? column.column ?? column.label)}
-						{const sortDirection = $derived(
-							requestOptions.sort?.column === column.column
-								? requestOptions.sort?.direction
-								: undefined
-						)}
-						<Table.Head
-							class={columnClass(column, i)}
-							aria-sort={column.sortable
-								? sortDirection === 'asc'
-									? 'ascending'
-									: sortDirection === 'desc'
-										? 'descending'
-										: 'none'
-								: undefined}
-						>
-							{#if column.sortable}
-								<button
-									type="button"
-									class={cn(
-										'hover:text-fg focus-visible:outline-ring inline-flex items-center gap-1 rounded-xs font-medium transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2',
-										sortDirection && 'text-fg'
-									)}
-									onclick={() => onSort(column.column)}
-								>
-									{column.label}
-									{#if sortDirection === 'asc'}
-										<ArrowUpIcon class="size-3" />
-									{:else if sortDirection === 'desc'}
-										<ArrowDownIcon class="size-3" />
-									{/if}
-								</button>
-							{:else}
-								{column.label}
-							{/if}
-						</Table.Head>
-					{/each}
-					{#if hasStickyColumn}
-						<!-- Pinned to the right edge so the actions stay reachable when the table scrolls horizontally -->
-						<Table.Head class={stickyCellClass}>
-							{#if hasOptionalColumns}
-								<AdvancedTableColumnSelection
-									columns={orderedColumns}
-									bind:selectedColumns={
-										() => tablePreferences.current.visibleColumns, onVisibleColumnsChange
-									}
-									bind:columnOrder={tablePreferences.current.columnOrder}
-								/>
-							{/if}
-						</Table.Head>
-					{/if}
-				</Table.Row>
-			</Table.Header>
-			<Table.Body>
-				{#each items.data as item (item.id)}
-					{const selected = $derived(selectedIds?.includes(item.id))}
-					{const nameId = $derived(`${id}-${item.id}-name`)}
-					<Table.Row
-						data-state={selected ? 'selected' : undefined}
-						class={cn((getPrimaryAction(item) || onRowClick) && 'cursor-pointer')}
-						onclick={onRowClick ? () => onRowClick(item) : getPrimaryAction(item)}
-					>
+	{#if !items}
+		<!-- Fast responses replace the skeleton before it fades in, so it never flashes -->
+		<div aria-busy="true" class="transition-opacity delay-(--t-skeleton-delay) starting:opacity-0">
+			<Skeleton class="mb-1 h-10 w-full rounded-sm" />
+			{#each Array.from({ length: tablePreferences.current.length || 5 }, (_, i) => i) as i (i)}
+				<div class="flex h-(--row-2line) items-center border-b px-4">
+					<Skeleton class="h-3.5 w-2/5" />
+				</div>
+			{/each}
+		</div>
+	{:else}
+		<!-- Refetches keep the old rows dimmed until the new page arrives, after a short delay so fast responses never flash -->
+		<div
+			in:fade={{ duration: cssMs('--dur-fast') }}
+			aria-busy={isRefreshing}
+			class={cn(
+				'@container transition-opacity duration-(--dur-base)',
+				isRefreshing && 'pointer-events-none opacity-50 delay-(--t-dim-delay)'
+			)}
+		>
+			<Table.Root bind:ref={tableRef} class="min-w-full table-auto">
+				<Table.Header>
+					<Table.Row>
 						{#if selectedIds}
-							<!-- Selecting a row must not also open it -->
-							<Table.Cell class="w-10" onclick={(e) => e.stopPropagation()}>
+							<Table.Head class="w-10">
 								<Checkbox
-									checked={selected}
-									aria-labelledby={nameId}
-									onclick={(e: MouseEvent) => {
-										const range = selectRange(
-											e,
-											items!.data.map((i) => i.id),
-											selectedIds!,
-											item.id
-										);
-										if (range) selectedIds = range;
-									}}
-									onCheckedChange={(c: boolean) => onCheck(c, item.id)}
+									checked={allChecked}
+									disabled={items.data.length === 0}
+									indeterminate={!allChecked &&
+										items.data.some((item) => selectedIds!.includes(item.id))}
+									aria-label={m.select_all_rows_on_this_page()}
+									onCheckedChange={(c: boolean) => onAllCheck(c as boolean)}
 								/>
-							</Table.Cell>
+							</Table.Head>
 						{/if}
+
 						{#each visibleColumns as column, i (column.key ?? column.column ?? column.label)}
-							<Table.Cell class={columnClass(column, i)} id={i === 0 ? nameId : undefined}>
-								{#if column.value}
-									{column.value(item)}
-								{:else if column.cell}
-									{@render column.cell({ item })}
-								{:else if column.column && typeof item[column.column] === 'boolean'}
-									{item[column.column] ? m.yes() : m.no()}
-								{:else if column.column}
-									{item[column.column]}
+							{const sortDirection = $derived(
+								requestOptions.sort?.column === column.column
+									? requestOptions.sort?.direction
+									: undefined
+							)}
+							<Table.Head
+								class={columnClass(column, i)}
+								aria-sort={column.sortable
+									? sortDirection === 'asc'
+										? 'ascending'
+										: sortDirection === 'desc'
+											? 'descending'
+											: 'none'
+									: undefined}
+							>
+								{#if column.sortable}
+									<button
+										type="button"
+										class={cn(
+											'hover:text-fg focus-visible:outline-ring inline-flex items-center gap-1 rounded-xs font-medium transition-colors duration-(--dur-fast) focus-visible:outline-2 focus-visible:outline-offset-2',
+											sortDirection && 'text-fg'
+										)}
+										onclick={() => onSort(column.column)}
+									>
+										{column.label}
+										{#if sortDirection === 'asc'}
+											<ArrowUpIcon class="size-3" />
+										{:else if sortDirection === 'desc'}
+											<ArrowDownIcon class="size-3" />
+										{/if}
+									</button>
+								{:else}
+									{column.label}
 								{/if}
-							</Table.Cell>
+							</Table.Head>
 						{/each}
 						{#if hasStickyColumn}
-							<!-- The sticky cell is opaque so scrolled cells pass under it -->
-							<!-- WebKit paints its fill over the row dividers, so the outermost pixel is clipped, except at the sides where the fade sits -->
-							<Table.Cell
-								class={cn(
-									stickyCellClass,
-									'bg-[var(--table-surface,var(--surface))] py-0 [clip-path:inset(1px_-2rem)]'
-								)}
-							>
-								{#if actions}
-									<ActionsMenu
-										{item}
-										actions={actions(item)}
-										label={m.actions_for_name({ name: String(item[columns[0].column!]) })}
-										size="icon-sm"
+							<!-- Pinned to the right edge so the actions stay reachable when the table scrolls horizontally -->
+							<Table.Head class={stickyCellClass}>
+								{#if hasOptionalColumns}
+									<AdvancedTableColumnSelection
+										columns={orderedColumns}
+										bind:selectedColumns={
+											() => tablePreferences.current.visibleColumns, onVisibleColumnsChange
+										}
+										bind:columnOrder={tablePreferences.current.columnOrder}
 									/>
 								{/if}
-							</Table.Cell>
+							</Table.Head>
 						{/if}
 					</Table.Row>
-				{/each}
-			</Table.Body>
-		</Table.Root>
-		{#if items.data.length === 0}
-			<p
-				class="text-control text-fg-muted flex min-h-(--row-2line) flex-wrap items-center gap-x-3 border-b px-4 wrap-anywhere"
-			>
-				{#if query}
-					{m.no_matches_for_query({ query })}
-				{:else if narrowed}
-					{m.no_matches_for_filters()}
-				{:else}
-					{m.no_items_found()}
-				{/if}
-				{#if narrowed}
-					<Button variant="link" onclick={clearQuery}>
-						{query ? m.clear_search() : m.clear_filters()}
-					</Button>
-				{/if}
-			</p>
-		{/if}
-	</div>
-{/if}
+				</Table.Header>
+				<Table.Body>
+					{#each items.data as item (item.id)}
+						{const selected = $derived(selectedIds?.includes(item.id))}
+						{const nameId = $derived(`${id}-${item.id}-name`)}
+						<Table.Row
+							data-state={selected ? 'selected' : undefined}
+							class={cn((getPrimaryAction(item) || onRowClick) && 'cursor-pointer')}
+							onclick={onRowClick ? () => onRowClick(item) : getPrimaryAction(item)}
+						>
+							{#if selectedIds}
+								<!-- Selecting a row must not also open it -->
+								<Table.Cell class="w-10" onclick={(e) => e.stopPropagation()}>
+									<Checkbox
+										checked={selected}
+										aria-labelledby={nameId}
+										onclick={(e: MouseEvent) => {
+											const range = selectRange(
+												e,
+												items!.data.map((i) => i.id),
+												selectedIds!,
+												item.id
+											);
+											if (range) selectedIds = range;
+										}}
+										onCheckedChange={(c: boolean) => onCheck(c, item.id)}
+									/>
+								</Table.Cell>
+							{/if}
+							{#each visibleColumns as column, i (column.key ?? column.column ?? column.label)}
+								<Table.Cell class={columnClass(column, i)} id={i === 0 ? nameId : undefined}>
+									{#if column.value}
+										{column.value(item)}
+									{:else if column.cell}
+										{@render column.cell({ item })}
+									{:else if column.column && typeof item[column.column] === 'boolean'}
+										{item[column.column] ? m.yes() : m.no()}
+									{:else if column.column}
+										{item[column.column]}
+									{/if}
+								</Table.Cell>
+							{/each}
+							{#if hasStickyColumn}
+								<!-- The sticky cell is opaque so scrolled cells pass under it -->
+								<!-- WebKit paints its fill over the row dividers, so the outermost pixel is clipped, except at the sides where the fade sits -->
+								<Table.Cell
+									class={cn(
+										stickyCellClass,
+										'bg-[var(--table-surface,var(--surface))] py-0 [clip-path:inset(1px_-2rem)]'
+									)}
+								>
+									{#if actions}
+										<ActionsMenu
+											{item}
+											actions={actions(item)}
+											label={m.actions_for_name({ name: String(item[columns[0].column!]) })}
+											size="icon-sm"
+										/>
+									{/if}
+								</Table.Cell>
+							{/if}
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
+			{#if items.data.length === 0}
+				<p
+					class="text-control text-fg-muted flex min-h-(--row-2line) flex-wrap items-center gap-x-3 border-b px-4 wrap-anywhere"
+				>
+					{#if query}
+						{m.no_matches_for_query({ query })}
+					{:else if narrowed}
+						{m.no_matches_for_filters()}
+					{:else}
+						{m.no_items_found()}
+					{/if}
+					{#if narrowed}
+						<Button variant="link" onclick={clearQuery}>
+							{query ? m.clear_search() : m.clear_filters()}
+						</Button>
+					{/if}
+				</p>
+			{/if}
+		</div>
+	{/if}
+</div>
 
 <ListPagination
 	pagination={items?.pagination.totalItems ? items.pagination : undefined}
