@@ -9,6 +9,7 @@
 	import WebAuthnService from '#lib/services/webauthn-service.ts';
 	import userStore from '#lib/stores/user-store.js';
 	import { clickGuard } from '#lib/utils/click-guard-util.ts';
+	import LogOutIcon from '~icons/solar/logout-2-bold-duotone';
 
 	const webauthnService = new WebAuthnService();
 
