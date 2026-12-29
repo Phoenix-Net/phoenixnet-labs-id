@@ -21,6 +21,7 @@
 	import AppsIcon from '~icons/solar/widget-linear';
 	import AccountMenu from '../account-menu.svelte';
 	import {
+		CONFIG_URL,
 		consoleSections,
 		isAdminPath,
 		OVERVIEW_URL,
@@ -45,8 +46,11 @@
 	const current = $derived(activeHref(groups, pathname));
 
 	// Detail pages keep the list they belong to marked, while the overview would otherwise match every admin page
+	// Moving to a new domain is a page of its own that opens from the general settings, so it marks those
 	const isActive = (href: string) =>
-		pathname === href || (href !== OVERVIEW_URL && pathname.startsWith(href + '/'));
+		pathname === href ||
+		(href !== OVERVIEW_URL && pathname.startsWith(href + '/')) ||
+		(href === `${CONFIG_URL}/general` && pathname === `${CONFIG_URL}/domain-move`);
 
 	// Pages made of cards lie on the background color, the others are one surface
 	const onBackground = $derived(

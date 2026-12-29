@@ -6,7 +6,7 @@ import type { Component } from 'svelte';
 import type { NavGroup } from './nav-items.ts';
 
 export const OVERVIEW_URL = '/settings/admin';
-const CONFIG_URL = '/settings/admin/application-configuration';
+export const CONFIG_URL = '/settings/admin/application-configuration';
 
 type Leaf = { href: string; label: string };
 // A section with children folds, one without is a link itself
