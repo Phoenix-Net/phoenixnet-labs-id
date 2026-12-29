@@ -1,6 +1,7 @@
 <script lang="ts">
 	import AdvancedDisclosure from '#lib/components/advanced-disclosure.svelte';
 	import { openConfirmDialog } from '#lib/components/confirm-dialog/index.ts';
+	import { appearance } from '#lib/components/appearance/appearance.svelte.ts';
 	import ClientAvatar from '#lib/components/client-avatar.svelte';
 	import { Button, buttonVariants } from '@pocket-id/ui/button';
 	import { cn } from '@pocket-id/ui/utils';
@@ -87,6 +88,17 @@
 		...pinnedApps,
 		...clients.data.filter((client) => !pinnedIds.includes(client.id))
 	]);
+	// The console layout shows every app as a card, in sections like a launcher
+	const cards = $derived(appearance.saved.layout === 'console');
+	// With only a few apps a row of recent ones would just repeat the list below it
+	const recentApps = $derived(
+		clients.data.length <= 6
+			? []
+			: clients.data
+					.filter((client) => client.lastUsedAt && !pinnedIds.includes(client.id))
+					.sort((a, b) => +new Date(b.lastUsedAt!) - +new Date(a.lastUsedAt!))
+					.slice(0, 6)
+	);
 	const hasMoreApps = $derived(clients.pagination.currentPage < clients.pagination.totalPages);
 	const noMatches = $derived(
 		!!searchValue && clients.pagination.totalItems + authorizedClients.pagination.totalItems === 0
@@ -214,6 +226,9 @@
 
 	const tileClass =
 		'group/app bg-surface hover:shadow-popover relative flex flex-col gap-6 rounded-lg p-4 shadow-[inset_0_0_0_1px_var(--border)] transition-[box-shadow,translate,scale,opacity] duration-(--dur-base) hover:-translate-y-0.5 has-[a:active]:scale-(--press-scale)';
+
+	const cardClass =
+		'bg-surface hover:shadow-popover relative flex min-h-36 min-w-0 flex-col items-center justify-center gap-4 rounded-lg px-3 pt-8 pb-5 text-center shadow-[inset_0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.06)] transition-[box-shadow,translate,scale,opacity] duration-(--dur-base) hover:-translate-y-0.5 has-[a:active]:scale-(--press-scale)';
 
 	const slide = () => ({ duration: cssMs('--dur-unfold'), easing: quintOut });
 
@@ -403,12 +418,107 @@
 	{/if}
 {/snippet}
 
+{#snippet tools()}
+	<div class={cn('flex w-full items-center gap-2', !cards && 'sm:w-auto')}>
+		<InputGroup.Root
+			class={cn('min-w-0 flex-1', cards ? 'bg-surface sm:max-w-md' : 'sm:w-64 sm:flex-none')}
+		>
+			<InputGroup.Input
+				bind:ref={searchInput}
+				type="search"
+				placeholder={m.search_apps()}
+				aria-label={m.search_apps()}
+				oninput={(e: Event) => onSearch((e.currentTarget as HTMLInputElement).value)}
+			/>
+			<InputGroup.Addon>
+				<SearchIcon />
+			</InputGroup.Addon>
+		</InputGroup.Root>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger
+				class={cn(buttonVariants({ variant: 'secondary', size: 'icon' }), 'shrink-0')}
+				aria-label={m.sort_by()}
+			>
+				<SortIcon />
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="w-48">
+				<DropdownMenu.Label>{m.sort_by()}</DropdownMenu.Label>
+				<DropdownMenu.RadioGroup value={sort} onValueChange={onSortChange}>
+					{#each Object.keys(myAppsSortOptions) as MyAppsSort[] as option (option)}
+						<DropdownMenu.RadioItem value={option}>{sortLabels[option]()}</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		{#if cards && $userStore?.isAdmin}
+			<Button href="/settings/admin/clients?new" class="ms-auto max-sm:hidden">
+				<PlusIcon />
+				{m.connect_an_app()}
+			</Button>
+		{/if}
+	</div>
+{/snippet}
+
+<!-- The console layout's card centers the logo above the name, and its menu always shows -->
+{#snippet appCard(client: AccessibleClient)}
+	{const pinned = $derived(pinnedIds.includes(client.id))}
+	<AppMenu
+		{client}
+		{pinned}
+		onTogglePin={() => togglePin(client)}
+		onRevoke={revoke}
+		class="absolute! end-1.5 top-1.5"
+	/>
+	<ClientAvatar
+		id={client.id}
+		name={client.name}
+		hasLogo={client.hasLogo || client.hasDarkLogo}
+		size={56}
+	/>
+	<!-- The name link stretches over the whole card, like in the tiles of the other layouts -->
+	<a
+		href={client.launchURL}
+		draggable="false"
+		target="_blank"
+		rel="noopener noreferrer"
+		class="text-control text-fg focus-visible:after:outline-ring line-clamp-2 max-w-full font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2"
+	>
+		{client.name}
+	</a>
+{/snippet}
+
+{#snippet cardSection(id: string, title: string, apps: AccessibleClient[], sortable = false)}
+	<section class="mt-6" aria-labelledby={id}>
+		<h2 {id} class="text-heading text-fg mb-3">{title}</h2>
+		<ul
+			aria-labelledby={id}
+			class="relative grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(148px,1fr))] sm:gap-5"
+			ondragover={sortable ? onPinDragOver : undefined}
+			ondrop={sortable ? (e) => e.preventDefault() : undefined}
+		>
+			{#each apps as client (client.id)}
+				<li
+					animate:flip={slide()}
+					data-id={client.id}
+					draggable={sortable && apps.length > 1}
+					ondragstart={sortable ? (e) => onPinDragStart(e, client) : undefined}
+					ondragend={sortable ? onPinDragEnd : undefined}
+					class={[cardClass, sortable && placeholderId === client.id && 'opacity-40']}
+				>
+					{@render appCard(client)}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/snippet}
+
 <svelte:head>
 	<title>{m.my_apps()}</title>
 </svelte:head>
 
 <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-	<div class="flex min-w-0 flex-col gap-1">
+	<!-- The console layout leads with the search, and its page title only serves screen readers -->
+	<div class={cn('flex min-w-0 flex-col gap-1', cards && hasLaunchableApps && 'sr-only')}>
 		<h1 class="font-display text-display-l text-fg max-sm:text-display-m wrap-anywhere">
 			{greeting($userStore?.firstName || $userStore?.displayName || $userStore?.username || '')}
 		</h1>
@@ -417,36 +527,7 @@
 		{/if}
 	</div>
 	{#if hasAnyApps}
-		<div class="flex w-full items-center gap-2 sm:w-auto">
-			<InputGroup.Root class="min-w-0 flex-1 sm:w-64 sm:flex-none">
-				<InputGroup.Input
-					bind:ref={searchInput}
-					type="search"
-					placeholder={m.search_apps()}
-					aria-label={m.search_apps()}
-					oninput={(e: Event) => onSearch((e.currentTarget as HTMLInputElement).value)}
-				/>
-				<InputGroup.Addon>
-					<SearchIcon />
-				</InputGroup.Addon>
-			</InputGroup.Root>
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger
-					class={cn(buttonVariants({ variant: 'secondary', size: 'icon' }), 'shrink-0')}
-					aria-label={m.sort_by()}
-				>
-					<SortIcon />
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="end" class="w-48">
-					<DropdownMenu.Label>{m.sort_by()}</DropdownMenu.Label>
-					<DropdownMenu.RadioGroup value={sort} onValueChange={onSortChange}>
-						{#each Object.keys(myAppsSortOptions) as MyAppsSort[] as option (option)}
-							<DropdownMenu.RadioItem value={option}>{sortLabels[option]()}</DropdownMenu.RadioItem>
-						{/each}
-					</DropdownMenu.RadioGroup>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
-		</div>
+		{@render tools()}
 	{/if}
 </header>
 
@@ -513,7 +594,26 @@
 		{@render otherAppsList()}
 	</section>
 {:else}
-	{#if showAsTiles}
+	{#if cards}
+		{#if !searchValue}
+			{#if pinnedApps.length > 0}
+				{@render cardSection('apps-pinned', m.pinned(), pinnedApps, true)}
+			{/if}
+			{#if recentApps.length > 0}
+				{@render cardSection('apps-recent', m.recently_used(), recentApps)}
+			{/if}
+		{/if}
+		{#if noMatches}
+			<div class="mt-6">{@render noMatchesLine()}</div>
+		{:else if listedApps.length > 0}
+			{@render cardSection('apps-all', m.all_apps(), listedApps)}
+		{/if}
+		{#if hasMoreApps}
+			<Button variant="ghost" class="-ms-3 mt-3 self-start" onclick={loadMoreApps}>
+				{m.show_more_apps()}
+			</Button>
+		{/if}
+	{:else if showAsTiles}
 		<section class="mt-10">
 			{#if noMatches}
 				{@render noMatchesLine()}

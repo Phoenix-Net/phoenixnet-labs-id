@@ -4,6 +4,7 @@ import type { Component, Snippet } from 'svelte';
 import type { NavGroup } from '../nav-items.ts';
 import Backdrop from './backdrop.svelte';
 import Classic from './classic.svelte';
+import Console from './console.svelte';
 import Sidebar from './sidebar.svelte';
 import TopBar from './top-bar.svelte';
 
@@ -19,5 +20,6 @@ export const shells: Record<Layout, Component<ShellProps>> = {
 	backdrop: Backdrop,
 	sidebar: Sidebar,
 	'top-bar': TopBar,
-	classic: Classic
+	classic: Classic,
+	console: Console
 };
