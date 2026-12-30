@@ -251,4 +251,4 @@
 	{/if}
 </div>
 
-<CategorySheet bind:open={sheetOpen} category={edited} onSaved={refresh} />
+<CategorySheet bind:open={sheetOpen} category={edited} {categories} onSaved={refresh} />
