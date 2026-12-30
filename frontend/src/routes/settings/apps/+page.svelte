@@ -16,6 +16,7 @@
 	import userStore from '#lib/stores/user-store.ts';
 	import type { Paginated } from '#lib/types/list-request.type.ts';
 	import type { AccessibleClient, AuthorizedClient } from '#lib/types/oidc.type.ts';
+	import type { MyAppsLayout } from '#lib/types/user.type.ts';
 	import { latestRequest } from '#lib/utils/latest-request-util.ts';
 	import { debounced } from '#lib/utils/debounce-util.ts';
 	import { axiosErrorToast } from '#lib/utils/error-util.ts';
@@ -28,14 +29,16 @@
 	import PinIcon from '~icons/solar/pin-bold-duotone';
 	import PlusIcon from '~icons/solar/add-circle-bold';
 	import SearchIcon from '~icons/solar/magnifier-linear';
+	import LayoutIcon from '~icons/solar/widget-linear';
 	import SortIcon from '~icons/solar/sort-vertical-linear';
 	import { PersistedState } from 'runed';
 	import { flip } from 'svelte/animate';
 	import { quintOut } from 'svelte/easing';
 	import { toast } from 'svelte-sonner';
 	import AppFolderTile from './app-folder-tile.svelte';
-	import { appFolders, completeFolders } from './app-folders.ts';
+	import { appFolders, completeFolders, type AppFolder } from './app-folders.ts';
 	import AppMenu from './app-menu.svelte';
+	import { myAppsLayouts } from './my-apps-layout.ts';
 	import {
 		getMyAppsSort,
 		myAppsSort,
@@ -83,13 +86,31 @@
 			.map((id) => clients.data.find((client) => client.id === id))
 			.filter((client) => !!client)
 	);
-	// A search looks through every folder and lists its matches side by side
-	const folders = $derived(searchValue ? [] : appFolders(clients.data));
-	// A search hides the pinned row and the folders, so only then does the list repeat their apps
+	// The layout is saved with the account like the pins, and goes back to the previous one when saving fails
+	let layout = $state(data.myAppsLayout);
+	function saveLayout(value: MyAppsLayout) {
+		const previous = layout;
+		layout = value;
+		userService.updateCurrentPreferences({ myAppsLayout: value }).catch((e) => {
+			layout = previous;
+			axiosErrorToast(e);
+		});
+	}
+	const layoutLabels: Record<MyAppsLayout, () => string> = {
+		folders: m.apps_layout_folders,
+		rows: m.apps_layout_rows,
+		grid: m.apps_layout_grid,
+		all: m.apps_layout_all
+	};
+	// A search looks through every category and lists its matches side by side, like the layout without categories does with all apps
+	const folders = $derived(searchValue || layout === 'all' ? [] : appFolders(clients.data));
+	// A search hides the pinned row and the categories, so only then does the list repeat their apps
 	const listedApps = $derived(
 		searchValue
 			? clients.data
-			: clients.data.filter((client) => !client.category && !pinnedIds.includes(client.id))
+			: clients.data.filter(
+					(client) => (layout === 'all' || !client.category) && !pinnedIds.includes(client.id)
+				)
 	);
 	let openFolderId = $state<string>();
 	let folderOpen = $state(false);
@@ -125,10 +146,10 @@
 	let hasLaunchableApps = $state(data.clients.pagination.totalItems > 0);
 	// A few apps fill the page as tiles, so the pinned row and the A–Z list only start above this count
 	const maxTileApps = 12;
-	const usesTiles = (list: Paginated<AccessibleClient>) =>
-		// Folders replace the tiles, and the apps outside of them become a list below
-		list.pagination.totalItems <= maxTileApps && !list.data.some((client) => client.category);
-	let showAsTiles = $state(usesTiles(data.clients));
+	let fitsTiles = $state(data.clients.pagination.totalItems <= maxTileApps);
+	let hasCategories = $state(data.clients.data.some((client) => client.category));
+	// Categories replace the tiles, and the apps outside of them become a list below
+	const showAsTiles = $derived(fitsTiles && (!hasCategories || layout === 'all'));
 
 	const hour = new Date().getHours();
 	const greeting = (name: string) =>
@@ -160,7 +181,8 @@
 				if (!search) {
 					hasAnyApps = clients.pagination.totalItems + authorizedClients.pagination.totalItems > 0;
 					hasLaunchableApps = clients.pagination.totalItems > 0;
-					showAsTiles = usesTiles(clients);
+					fitsTiles = clients.pagination.totalItems <= maxTileApps;
+					hasCategories = clients.data.some((client) => client.category);
 				}
 			});
 		} catch (e) {
@@ -471,6 +493,29 @@
 				</DropdownMenu.RadioGroup>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
+		{#if hasCategories}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger
+					class={cn(buttonVariants({ variant: 'secondary', size: 'icon' }), 'shrink-0')}
+					aria-label={m.appearance_layout()}
+				>
+					<LayoutIcon />
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-56">
+					<DropdownMenu.Label>{m.appearance_layout()}</DropdownMenu.Label>
+					<DropdownMenu.RadioGroup
+						value={layout}
+						onValueChange={(value) => saveLayout(value as MyAppsLayout)}
+					>
+						{#each myAppsLayouts as option (option)}
+							<DropdownMenu.RadioItem value={option}>
+								{layoutLabels[option]()}
+							</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		{/if}
 		{#if cards && $userStore?.isAdmin}
 			<Button href="/settings/admin/clients?new" class="ms-auto max-sm:hidden">
 				<PlusIcon />
@@ -533,8 +578,35 @@
 	</section>
 {/snippet}
 
-{#snippet folderSection()}
-	{#if folders.length > 0}
+{#snippet categorySection(folder: AppFolder)}
+	{const id = $derived(`apps-category-${folder.id}`)}
+	<section class={cards ? 'mt-6' : 'mt-10'} aria-labelledby={id}>
+		<h2 {id} class="text-heading text-fg mb-3 flex min-w-0 items-center gap-2.5">
+			<ScopeIcon name={folder.icon || 'folder'} class="size-5 shrink-0 text-(--fg-accent)" />
+			<span class="min-w-0 wrap-anywhere">{folder.name}</span>
+		</h2>
+		<!-- The padding of a row gives the shadows and focus rings of its cards room inside the scroll clip -->
+		<ul
+			aria-labelledby={id}
+			class={layout === 'rows'
+				? 'scroll-fade-x -m-2 flex scroll-px-2 [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--fg)_18%,transparent)_transparent] gap-3 overflow-x-auto p-2'
+				: 'grid grid-cols-2 gap-3 min-[360px]:grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(148px,1fr))]'}
+		>
+			{#each folder.apps as client (client.id)}
+				<li class={cn(cardClass, layout === 'rows' && 'w-32 shrink-0 sm:w-37')}>
+					{@render appCard(client)}
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/snippet}
+
+{#snippet categorySections()}
+	{#if layout === 'rows' || layout === 'grid'}
+		{#each folders as folder (folder.id)}
+			{@render categorySection(folder)}
+		{/each}
+	{:else if folders.length > 0}
 		<section class={cards ? 'mt-6' : 'mt-10'} aria-labelledby="apps-folders">
 			<h2 id="apps-folders" class="text-heading text-fg mb-3">{m.categories()}</h2>
 			<ul
@@ -650,7 +722,7 @@
 			{#if recentApps.length > 0}
 				{@render cardSection('apps-recent', m.recently_used(), recentApps)}
 			{/if}
-			{@render folderSection()}
+			{@render categorySections()}
 		{/if}
 		{#if noMatches}
 			<div class="mt-6">{@render noMatchesLine()}</div>
@@ -728,7 +800,7 @@
 			</section>
 		{/if}
 
-		{@render folderSection()}
+		{@render categorySections()}
 
 		{#if searchValue || listedApps.length > 0 || hasMoreApps}
 			{const listTitle = $derived(folders.length > 0 ? m.more_apps() : m.all_apps())}
