@@ -99,7 +99,6 @@
 	const layoutLabels: Record<MyAppsLayout, () => string> = {
 		folders: m.apps_layout_folders,
 		rows: m.apps_layout_rows,
-		grid: m.apps_layout_grid,
 		all: m.apps_layout_all
 	};
 	// A search looks through every category and lists its matches side by side, like the layout without categories does with all apps
@@ -588,12 +587,10 @@
 		<!-- The padding of a row gives the shadows and focus rings of its cards room inside the scroll clip -->
 		<ul
 			aria-labelledby={id}
-			class={layout === 'rows'
-				? 'scroll-fade-x -m-2 flex scroll-px-2 [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--fg)_18%,transparent)_transparent] gap-3 overflow-x-auto p-2'
-				: 'grid grid-cols-2 gap-3 min-[360px]:grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(148px,1fr))]'}
+			class="scroll-fade-x -m-2 flex scroll-px-2 [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--fg)_18%,transparent)_transparent] gap-3 overflow-x-auto p-2"
 		>
 			{#each folder.apps as client (client.id)}
-				<li class={cn(cardClass, layout === 'rows' && 'w-32 shrink-0 sm:w-37')}>
+				<li class={cn(cardClass, 'w-32 shrink-0 sm:w-37')}>
 					{@render appCard(client)}
 				</li>
 			{/each}
@@ -602,7 +599,7 @@
 {/snippet}
 
 {#snippet categorySections()}
-	{#if layout === 'rows' || layout === 'grid'}
+	{#if layout === 'rows'}
 		{#each folders as folder (folder.id)}
 			{@render categorySection(folder)}
 		{/each}

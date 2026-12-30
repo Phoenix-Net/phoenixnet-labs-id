@@ -14,8 +14,6 @@ const (
 	MyAppsLayoutFolders = "folders"
 	// MyAppsLayoutRows shows each category as a single row that scrolls sideways
 	MyAppsLayoutRows = "rows"
-	// MyAppsLayoutGrid shows each category as a grid that wraps
-	MyAppsLayoutGrid = "grid"
 	// MyAppsLayoutAll lists every app without categories
 	MyAppsLayoutAll = "all"
 )
