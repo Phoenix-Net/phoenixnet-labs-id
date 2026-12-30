@@ -1,17 +1,28 @@
-# <div align="center"><img  src="https://github.com/user-attachments/assets/d906ac59-9269-4aa0-8c0d-e9619d0de04c" width="100"/> </br>Pocket ID</div>
+# <div align="center"><img  src=".github/assets/phoenixnet_logo_small.png" width="100"/> </br>PhoenixNet-Labs ID</div>
 
+PhoenixNet-Labs ID is a fork of Pocket ID; an easy-to-use OpenID Connect Certified™ and OAuth 2.0 provider that lets users sign in to your applications with passkeys.
 
+PhoenixNet-Labs ID improves on Pocket ID in a few simple ways:
 
-Pocket ID is an easy-to-use OpenID Connect Certified™ and OAuth 2.0 provider that lets users sign in to your applications with passkeys.
+- **Okta-like navigation**, including an overhauled administration experience
+- **Okta-like login experience**
+- **Categories** for sorting your applications into folders, each with its own name and icon
+- **Login previews** with a built-in previewer, for both mobile and desktop
+- And even more is planned down the road!
 
-→ Try out the [Demo](https://demo.pocket-id.org)
+### Okta-like navigation and administration
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/screenshot-dark.png">
-  <img src=".github/assets/screenshot-light.png" alt="The Pocket ID sign-in page for Cloudflare" width="1200">
-</picture>
+<img src=".github/assets/okta_nav.png" alt="My apps with categories in the Okta-like layout" width="1200">
 
-The goal of Pocket ID is to be a simple and easy-to-use. There are other self-hosted OIDC and OAuth 2.0 providers like [Keycloak](https://www.keycloak.org/) or [ORY Hydra](https://www.ory.sh/hydra/) but they are often too complex for simple use cases.
+<img src=".github/assets/okta_admin.png" alt="The administration overview in the Okta-like layout" width="1200">
+
+### Okta-like login
+
+<img src=".github/assets/okta_login.jpg" alt="The Okta-like sign-in page" width="1200">
+
+_PhoenixNet-Labs ID is not affiliated with or endorsed by Okta._
+
+The original goal of Pocket ID was to be a simple and easy-to-use. There are other self-hosted OIDC and OAuth 2.0 providers like [Keycloak](https://www.keycloak.org/) or [ORY Hydra](https://www.ory.sh/hydra/) but they are often too complex for simple use cases.
 
 Additionally, what makes Pocket ID special is that it only supports [passkey](https://www.passkeys.io/) authentication, which means you don’t need a password. Some people might not like this idea at first, but I believe passkeys are the future, and once you try them, you’ll love them. For example, you can now use a physical Yubikey to sign in to all your self-hosted services easily and securely.
 
@@ -24,6 +35,10 @@ Additionally, what makes Pocket ID special is that it only supports [passkey](ht
 Pocket ID can be set up in multiple ways. The easiest and recommended way is to use Docker.
 
 Visit the [documentation](https://pocket-id.org/docs) for the setup guide and more information.
+
+### Staying up to date with Pocket ID
+
+Changes from Pocket ID's `main` branch are still merged into this fork. When they conflict with the features above, the conflicts are resolved here. Please don’t report problems with those features to Pocket ID, since they only exist in this fork.
 
 ## Contribute
 
