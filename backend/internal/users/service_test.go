@@ -838,7 +838,7 @@ func TestUpdatePreferencesMergesOntoTheDefaults(t *testing.T) {
 
 	_, err = userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"signInNotifications": "ipAndUserAgent"}))
 	require.Error(t, err)
-	_, err = userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"myAppsLayout": "columns"}))
+	_, err = userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"myAppsLayout": "grid"}))
 	require.Error(t, err)
 }
 

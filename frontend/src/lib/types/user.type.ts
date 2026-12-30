@@ -21,8 +21,8 @@ export type User = {
 	emailUnconfirmed: boolean;
 };
 
-// How My apps shows the categories: as folders, as one scrolling row each, as a wrapping grid each, or not at all
-export type MyAppsLayout = 'folders' | 'rows' | 'grid' | 'all';
+// How My apps shows the categories: as folders, as one scrolling row each, or not at all
+export type MyAppsLayout = 'folders' | 'rows' | 'all';
 
 export type UserPreferences = {
 	signInNotifications: 'disabled' | 'always' | 'unrecognizedBrowser';

@@ -64,19 +64,17 @@ test('Users choose how My apps shows the categories', async ({ page }) => {
 	};
 	await expect(folder).toBeVisible();
 
-	// Both category layouts show the apps without opening a folder, and the choice is saved with the account instead of the browser
-	for (const layout of ['Category rows', 'Category grids']) {
-		await chooseLayout(layout);
-		await page.evaluate(() => localStorage.clear());
-		await page.reload();
-		await expect(category.getByRole('link', { name: nextcloud.name })).toBeVisible();
-		await expect(folder).toHaveCount(0);
-		await expect(
-			page.getByRole('list', { name: 'More apps' }).getByRole('link', { name: immich.name })
-		).toBeVisible();
-	}
+	// The rows show the apps without opening a folder, and the choice is saved with the account instead of the browser
+	await chooseLayout('Rows');
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	await expect(category.getByRole('link', { name: nextcloud.name })).toBeVisible();
+	await expect(folder).toHaveCount(0);
+	await expect(
+		page.getByRole('list', { name: 'More apps' }).getByRole('link', { name: immich.name })
+	).toBeVisible();
 
-	await chooseLayout('All apps, no categories');
+	await chooseLayout('All Apps (Unsorted)');
 	await expect(page.getByRole('list', { name: 'All apps' }).getByRole('listitem')).toHaveCount(2);
 	await expect(category).toHaveCount(0);
 
