@@ -70,6 +70,7 @@ export type Client = ClientMetaData & {
 	accessTokenDurationMinutes: number;
 	refreshTokenDurationMinutes: number;
 	claimMappingPolicyId?: string;
+	categoryId?: string;
 	disabled: boolean;
 };
 
@@ -136,6 +137,15 @@ export type OidcDeviceCodeInfo = {
 
 export type AccessibleClient = ClientMetaData & {
 	lastUsedAt: Date | null;
+	// The folder that shows the app, which apps without a launch link never have
+	category?: AppCategory | null;
+};
+
+export type AppCategory = {
+	id: string;
+	name: string;
+	icon: string;
+	position: number;
 };
 
 export type AuthorizedClient = {

@@ -2,9 +2,11 @@
 	import AdvancedDisclosure from '#lib/components/advanced-disclosure.svelte';
 	import { openConfirmDialog } from '#lib/components/confirm-dialog/index.ts';
 	import { appearance } from '#lib/components/appearance/appearance.svelte.ts';
+	import ScopeIcon from '#lib/components/scope-icon.svelte';
 	import ClientAvatar from '#lib/components/client-avatar.svelte';
 	import { Button, buttonVariants } from '@pocket-id/ui/button';
 	import { cn } from '@pocket-id/ui/utils';
+	import * as Dialog from '@pocket-id/ui/dialog';
 	import * as DropdownMenu from '@pocket-id/ui/dropdown-menu';
 	import * as InputGroup from '@pocket-id/ui/input-group';
 	import { m } from '#lib/paraglide/messages.js';
@@ -31,6 +33,8 @@
 	import { flip } from 'svelte/animate';
 	import { quintOut } from 'svelte/easing';
 	import { toast } from 'svelte-sonner';
+	import AppFolderTile from './app-folder-tile.svelte';
+	import { appFolders, completeFolders } from './app-folders.ts';
 	import AppMenu from './app-menu.svelte';
 	import {
 		getMyAppsSort,
@@ -79,10 +83,17 @@
 			.map((id) => clients.data.find((client) => client.id === id))
 			.filter((client) => !!client)
 	);
-	// A search hides the pinned row, so only then does the list repeat the pinned apps
+	// A search looks through every folder and lists its matches side by side
+	const folders = $derived(searchValue ? [] : appFolders(clients.data));
+	// A search hides the pinned row and the folders, so only then does the list repeat their apps
 	const listedApps = $derived(
-		searchValue ? clients.data : clients.data.filter((client) => !pinnedIds.includes(client.id))
+		searchValue
+			? clients.data
+			: clients.data.filter((client) => !client.category && !pinnedIds.includes(client.id))
 	);
+	let openFolderId = $state<string>();
+	let folderOpen = $state(false);
+	const openFolder = $derived(folders.find((folder) => folder.id === openFolderId));
 	// The tiles lead with the pinned apps in pin order
 	const tileApps = $derived([
 		...pinnedApps,
@@ -114,7 +125,10 @@
 	let hasLaunchableApps = $state(data.clients.pagination.totalItems > 0);
 	// A few apps fill the page as tiles, so the pinned row and the A–Z list only start above this count
 	const maxTileApps = 12;
-	let showAsTiles = $state(data.clients.pagination.totalItems <= maxTileApps);
+	const usesTiles = (list: Paginated<AccessibleClient>) =>
+		// Folders replace the tiles, and the apps outside of them become a list below
+		list.pagination.totalItems <= maxTileApps && !list.data.some((client) => client.category);
+	let showAsTiles = $state(usesTiles(data.clients));
 
 	const hour = new Date().getHours();
 	const greeting = (name: string) =>
@@ -134,7 +148,9 @@
 		try {
 			await latestReload(async (signal) => {
 				[clients, authorizedClients] = await Promise.all([
-					oidcService.listOwnAccessibleClients(requestOptions, signal),
+					oidcService
+						.listOwnAccessibleClients(requestOptions, signal)
+						.then((list) => (search ? list : completeFolders(list, loadAppsPage(signal)))),
 					oidcService.listOwnAuthorizedClients(otherRequestOptions, signal)
 				]);
 				// The search is applied together with its results so the no-match line never describes stale results
@@ -144,7 +160,7 @@
 				if (!search) {
 					hasAnyApps = clients.pagination.totalItems + authorizedClients.pagination.totalItems > 0;
 					hasLaunchableApps = clients.pagination.totalItems > 0;
-					showAsTiles = clients.pagination.totalItems <= maxTileApps;
+					showAsTiles = usesTiles(clients);
 				}
 			});
 		} catch (e) {
@@ -176,10 +192,15 @@
 		searchInput?.focus();
 	}
 
+	const loadAppsPage = (signal?: AbortSignal) => (page: number) => {
+		requestOptions.pagination!.page = page;
+		return oidcService.listOwnAccessibleClients(requestOptions, signal);
+	};
+
 	async function loadMoreApps() {
-		requestOptions.pagination!.page = clients.pagination.currentPage + 1;
-		const next = await oidcService.listOwnAccessibleClients(requestOptions);
-		clients = { ...next, data: [...clients.data, ...next.data] };
+		const next = await loadAppsPage()(clients.pagination.currentPage + 1);
+		const list = { ...next, data: [...clients.data, ...next.data] };
+		clients = searchValue ? list : await completeFolders(list, loadAppsPage());
 	}
 
 	async function loadMoreOtherApps() {
@@ -512,6 +533,33 @@
 	</section>
 {/snippet}
 
+{#snippet folderSection()}
+	{#if folders.length > 0}
+		<section class={cards ? 'mt-6' : 'mt-10'} aria-labelledby="apps-folders">
+			<h2 id="apps-folders" class="text-heading text-fg mb-3">{m.categories()}</h2>
+			<ul
+				aria-labelledby="apps-folders"
+				class={cn(
+					'grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))]',
+					cards && 'sm:gap-5'
+				)}
+			>
+				{#each folders as folder (folder.id)}
+					<li class="flex min-w-0">
+						<AppFolderTile
+							{folder}
+							onOpen={() => {
+								openFolderId = folder.id;
+								folderOpen = true;
+							}}
+						/>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+{/snippet}
+
 <svelte:head>
 	<title>{m.my_apps()}</title>
 </svelte:head>
@@ -602,11 +650,16 @@
 			{#if recentApps.length > 0}
 				{@render cardSection('apps-recent', m.recently_used(), recentApps)}
 			{/if}
+			{@render folderSection()}
 		{/if}
 		{#if noMatches}
 			<div class="mt-6">{@render noMatchesLine()}</div>
 		{:else if listedApps.length > 0}
-			{@render cardSection('apps-all', m.all_apps(), listedApps)}
+			{@render cardSection(
+				'apps-all',
+				folders.length > 0 ? m.more_apps() : m.all_apps(),
+				listedApps
+			)}
 		{/if}
 		{#if hasMoreApps}
 			<Button variant="ghost" class="-ms-3 mt-3 self-start" onclick={loadMoreApps}>
@@ -675,16 +728,19 @@
 			</section>
 		{/if}
 
+		{@render folderSection()}
+
 		{#if searchValue || listedApps.length > 0 || hasMoreApps}
+			{const listTitle = $derived(folders.length > 0 ? m.more_apps() : m.all_apps())}
 			<section class="mt-10" aria-labelledby="apps-all">
-				<h2 id="apps-all" class="text-heading text-fg mb-3">{m.all_apps()}</h2>
+				<h2 id="apps-all" class="text-heading text-fg mb-3">{listTitle}</h2>
 
 				{#if noMatches}
 					{@render noMatchesLine()}
 				{/if}
 
 				<ul
-					aria-label={m.all_apps()}
+					aria-label={listTitle}
 					class="relative grid grid-cols-1 gap-x-3 sm:grid-cols-2 lg:grid-cols-3"
 				>
 					{#each listedApps as client (client.id)}
@@ -718,3 +774,22 @@
 		</div>
 	{/if}
 {/if}
+
+<Dialog.Root bind:open={() => folderOpen && !!openFolder, (value) => (folderOpen = value)}>
+	<Dialog.Content class="max-w-(--dialog-lg)">
+		<Dialog.Header>
+			<Dialog.Title class="flex min-w-0 items-center gap-2.5">
+				<ScopeIcon name={openFolder?.icon || 'folder'} class="size-5 shrink-0 text-(--fg-accent)" />
+				<span class="min-w-0 wrap-anywhere">{openFolder?.name}</span>
+			</Dialog.Title>
+		</Dialog.Header>
+		<ul
+			aria-label={openFolder?.name}
+			class="grid grid-cols-2 gap-3 min-[360px]:grid-cols-3 sm:grid-cols-[repeat(auto-fill,minmax(132px,1fr))]"
+		>
+			{#each openFolder?.apps ?? [] as client (client.id)}
+				<li class={cardClass}>{@render appCard(client)}</li>
+			{/each}
+		</ul>
+	</Dialog.Content>
+</Dialog.Root>

@@ -259,6 +259,7 @@
 			<OidcForm
 				existingClient={client}
 				defaultSigningAlgorithm={data.oidcConfiguration.id_token_signing_alg_values_supported[0]}
+				categories={data.categories}
 				claimMappingPolicies={data.features?.claimMappings.enabled
 					? data.claimMappingPolicies
 					: undefined}

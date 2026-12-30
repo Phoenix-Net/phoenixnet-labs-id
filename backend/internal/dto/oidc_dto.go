@@ -34,6 +34,7 @@ type ClientDto struct {
 	AccessTokenDurationMinutes          int64                `json:"accessTokenDurationMinutes"`
 	RefreshTokenDurationMinutes         int64                `json:"refreshTokenDurationMinutes"`
 	ClaimMappingPolicyId                string               `json:"claimMappingPolicyId"`
+	CategoryId                          string               `json:"categoryId"`
 	Disabled                            bool                 `json:"disabled"`
 }
 
@@ -76,6 +77,7 @@ type ClientUpdateDto struct {
 	AccessTokenDurationMinutes          int64                `json:"accessTokenDurationMinutes" binding:"omitempty,token_duration"`
 	RefreshTokenDurationMinutes         int64                `json:"refreshTokenDurationMinutes" binding:"omitempty,token_duration"`
 	ClaimMappingPolicyId                string               `json:"claimMappingPolicyId"`
+	CategoryId                          string               `json:"categoryId" binding:"omitempty,uuid"`
 	Disabled                            bool                 `json:"disabled"`
 }
 
@@ -181,4 +183,13 @@ type ClientPreviewDto struct {
 type AccessibleClientDto struct {
 	ClientMetaDataDto
 	LastUsedAt *datatype.DateTime `json:"lastUsedAt"`
+	// Category is the folder that shows the client in the app list, if it is in one
+	Category *AccessibleClientCategoryDto `json:"category"`
+}
+
+type AccessibleClientCategoryDto struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Icon     string `json:"icon"`
+	Position int    `json:"position"`
 }

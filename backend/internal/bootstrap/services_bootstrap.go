@@ -18,6 +18,7 @@ import (
 	"github.com/pocket-id/pocket-id/backend/internal/auditlogs"
 	"github.com/pocket-id/pocket-id/backend/internal/backchannellogout"
 	"github.com/pocket-id/pocket-id/backend/internal/claimmappingpolicy"
+	"github.com/pocket-id/pocket-id/backend/internal/clientcategory"
 	"github.com/pocket-id/pocket-id/backend/internal/common"
 	"github.com/pocket-id/pocket-id/backend/internal/customclaims"
 	"github.com/pocket-id/pocket-id/backend/internal/devicelogin"
@@ -55,6 +56,7 @@ type services struct {
 	internalTokenKeys        *internaltoken.Keys
 	customClaimsModule       *customclaims.Module
 	claimMappingPolicyModule *claimmappingpolicy.Module
+	clientCategoryModule     *clientcategory.Module
 	fileStorage              storage.FileStorage
 
 	apiKeyModule            *apikey.Module
@@ -267,6 +269,7 @@ func initServices(
 	}
 
 	svc.claimMappingPolicyModule = claimmappingpolicy.New(claimmappingpolicy.Dependencies{DB: db})
+	svc.clientCategoryModule = clientcategory.New(clientcategory.Dependencies{DB: db})
 	// The users module sends verification links through this module, so it's created first and never depends on the users module itself
 	var sendLimiter emailverification.SendLimiter
 	var ownAccountLimiter users.OwnAccountLimiter

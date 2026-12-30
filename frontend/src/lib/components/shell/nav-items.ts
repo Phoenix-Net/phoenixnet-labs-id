@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Features } from '#lib/types/feature.type.ts';
 import Blocks from '~icons/solar/blocks-bold-duotone';
 import Braces from '~icons/solar/code-bold-duotone';
+import Folders from '~icons/solar/folder-with-files-bold-duotone';
 import FileText from '~icons/solar/document-text-bold-duotone';
 import History from '~icons/solar/history-bold-duotone';
 import IdCard from '~icons/solar/user-id-bold-duotone';
@@ -84,6 +85,11 @@ export function navGroups({
 					href: '/settings/admin/clients',
 					label: m.clients(),
 					icon: Blocks
+				},
+				{
+					href: '/settings/admin/client-categories',
+					label: m.categories(),
+					icon: Folders
 				},
 				...(features?.claimMappings.enabled
 					? [{ href: '/settings/admin/claim-mappings', label: m.claim_mappings(), icon: Braces }]

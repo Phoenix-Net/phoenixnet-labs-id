@@ -1,27 +1,6 @@
-<script lang="ts">
-	import ScopeIcon from '#lib/components/scope-icon.svelte';
-	import * as Command from '@pocket-id/ui/command';
-	import { filledFieldClass } from '@pocket-id/ui/input';
-	import * as Popover from '@pocket-id/ui/popover';
-	import { cn } from '@pocket-id/ui/utils';
-	import { m } from '#lib/paraglide/messages.js';
-
-	let {
-		value = $bindable(),
-		id,
-		class: className
-	}: {
-		// The Solar icon name, or an empty string for the default key
-		value: string;
-		id?: string;
-		class?: string;
-	} = $props();
-
-	// Each shown icon is its own request, so the grid stops here and a search narrows it down
-	const limit = 60;
-
+<script lang="ts" module>
 	// Without a search the grid offers what scopes usually stand for: people, data, apps, actions and money
-	const suggested = [
+	const scopeSuggestions = [
 		'',
 		'user-rounded',
 		'users-group-rounded',
@@ -64,6 +43,32 @@
 		'map-point',
 		'smartphone'
 	];
+</script>
+
+<script lang="ts">
+	import ScopeIcon from '#lib/components/scope-icon.svelte';
+	import * as Command from '@pocket-id/ui/command';
+	import { filledFieldClass } from '@pocket-id/ui/input';
+	import * as Popover from '@pocket-id/ui/popover';
+	import { cn } from '@pocket-id/ui/utils';
+	import { m } from '#lib/paraglide/messages.js';
+
+	let {
+		value = $bindable(),
+		id,
+		suggested = scopeSuggestions,
+		class: className
+	}: {
+		// The Solar icon name, or an empty string for the default key
+		value: string;
+		id?: string;
+		// The icons offered before a search
+		suggested?: string[];
+		class?: string;
+	} = $props();
+
+	// Each shown icon is its own request, so the grid stops here and a search narrows it down
+	const limit = 60;
 
 	let open = $state(false);
 	let search = $state('');
