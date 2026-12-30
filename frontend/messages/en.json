@@ -1586,5 +1586,9 @@
 	"apps_count": "{count, plural, one {# app} other {# apps}}",
 	"no_apps_in_category": "No apps",
 	"in_category": "In {name}",
-	"more_apps": "More apps"
+	"more_apps": "More apps",
+	"apps_layout_folders": "Folders",
+	"apps_layout_rows": "Category rows",
+	"apps_layout_grid": "Category grids",
+	"apps_layout_all": "All apps, no categories"
 }

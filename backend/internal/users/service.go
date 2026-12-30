@@ -890,6 +890,7 @@ func (s *Service) UpdatePreferences(ctx context.Context, principal authz.Princip
 	preference.APIKeyExpiryEmails = updated.APIKeyExpiryEmails
 	preference.EmailLoginCodes = updated.EmailLoginCodes
 	preference.PinnedApps = updated.PinnedApps
+	preference.MyAppsLayout = updated.MyAppsLayout
 	preference.BackupPasskeyReminderDismissedAt = updated.BackupPasskeyReminderDismissedAt
 	err = tx.WithContext(ctx).Save(&preference).Error
 	if err != nil {

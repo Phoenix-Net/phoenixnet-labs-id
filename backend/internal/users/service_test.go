@@ -826,14 +826,19 @@ func TestUpdatePreferencesMergesOntoTheDefaults(t *testing.T) {
 	require.NoError(t, err)
 	updated, err := userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"signInNotifications": model.SignInNotificationsAlways}))
 	require.NoError(t, err)
+	require.Equal(t, model.MyAppsLayoutFolders, updated.MyAppsLayout)
+	updated, err = userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"myAppsLayout": model.MyAppsLayoutRows}))
+	require.NoError(t, err)
 
-	want := model.UserPreference{UserID: user.ID, SignInNotifications: model.SignInNotificationsAlways, APIKeyExpiryEmails: true, EmailLoginCodes: new(false), PinnedApps: datatype.StringList{"app-2", "app-1"}, BackupPasskeyReminderDismissedAt: &dismissedAt}
+	want := model.UserPreference{UserID: user.ID, SignInNotifications: model.SignInNotificationsAlways, APIKeyExpiryEmails: true, EmailLoginCodes: new(false), PinnedApps: datatype.StringList{"app-2", "app-1"}, MyAppsLayout: model.MyAppsLayoutRows, BackupPasskeyReminderDismissedAt: &dismissedAt}
 	require.Equal(t, want, updated)
 	stored, err := userService.GetPreferences(t.Context(), user.ID)
 	require.NoError(t, err)
 	require.Equal(t, want, stored)
 
 	_, err = userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"signInNotifications": "ipAndUserAgent"}))
+	require.Error(t, err)
+	_, err = userService.UpdatePreferences(t.Context(), session, dto.MergePatch[dto.UserPreferencesDto](map[string]any{"myAppsLayout": "columns"}))
 	require.Error(t, err)
 }
 
