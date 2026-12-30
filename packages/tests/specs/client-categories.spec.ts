@@ -50,6 +50,40 @@ test('An admin creates a category and users find its apps in a folder', async ({
 	await expect(page.getByRole('button', { name: /^Engineering/ })).toHaveCount(0);
 });
 
+test('Users choose how My apps shows the categories', async ({ page }) => {
+	await createCategory(page, 'Files', [nextcloud.id]);
+	await page.goto('/settings/apps');
+
+	const folder = page.getByRole('button', { name: 'Files 1 app' });
+	const category = page.getByRole('list', { name: 'Files' });
+	const chooseLayout = async (name: string) => {
+		await page.getByRole('button', { name: 'Layout' }).click();
+		const saved = page.waitForResponse((res) => res.url().endsWith('/users/me/preferences'));
+		await page.getByRole('menuitemradio', { name }).click();
+		expect((await saved).ok()).toBeTruthy();
+	};
+	await expect(folder).toBeVisible();
+
+	// Both category layouts show the apps without opening a folder, and the choice is saved with the account instead of the browser
+	for (const layout of ['Category rows', 'Category grids']) {
+		await chooseLayout(layout);
+		await page.evaluate(() => localStorage.clear());
+		await page.reload();
+		await expect(category.getByRole('link', { name: nextcloud.name })).toBeVisible();
+		await expect(folder).toHaveCount(0);
+		await expect(
+			page.getByRole('list', { name: 'More apps' }).getByRole('link', { name: immich.name })
+		).toBeVisible();
+	}
+
+	await chooseLayout('All apps, no categories');
+	await expect(page.getByRole('list', { name: 'All apps' }).getByRole('listitem')).toHaveCount(2);
+	await expect(category).toHaveCount(0);
+
+	await chooseLayout('Folders');
+	await expect(folder).toBeVisible();
+});
+
 test('Users only see folders with apps they can access', async ({ page }) => {
 	await createCategory(page, 'Files', [nextcloud.id]);
 	await createCategory(page, 'Photos', [immich.id]);

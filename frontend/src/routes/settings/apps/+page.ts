@@ -34,6 +34,7 @@ export const load: PageLoad = async () => {
 	return {
 		clients,
 		pinnedApps: preferences.pinnedApps,
+		myAppsLayout: preferences.myAppsLayout,
 		appRequestOptions,
 		authorizedClientsWithoutLaunchURL,
 		authorizedClientRequestOptions

@@ -21,12 +21,16 @@ export type User = {
 	emailUnconfirmed: boolean;
 };
 
+// How My apps shows the categories: as folders, as one scrolling row each, as a wrapping grid each, or not at all
+export type MyAppsLayout = 'folders' | 'rows' | 'grid' | 'all';
+
 export type UserPreferences = {
 	signInNotifications: 'disabled' | 'always' | 'unrecognizedBrowser';
 	apiKeyExpiryEmails: boolean;
 	// null until the user chooses, which leaves it to the admin's default
 	emailLoginCodes: boolean | null;
 	pinnedApps: string[];
+	myAppsLayout: MyAppsLayout;
 	backupPasskeyReminderDismissedAt: string | null;
 };
 
