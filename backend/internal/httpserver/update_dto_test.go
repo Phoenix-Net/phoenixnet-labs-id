@@ -7,6 +7,7 @@ import (
 
 	"github.com/pocket-id/pocket-id/backend/internal/appconfig"
 	"github.com/pocket-id/pocket-id/backend/internal/claimmappingpolicy"
+	"github.com/pocket-id/pocket-id/backend/internal/clientcategory"
 	"github.com/pocket-id/pocket-id/backend/internal/dto"
 	"github.com/pocket-id/pocket-id/backend/internal/model"
 	testutils "github.com/pocket-id/pocket-id/backend/internal/utils/testing"
@@ -29,6 +30,8 @@ func TestUpdateDTOsAreFilledFromTheirResource(t *testing.T) {
 		{name: "app config", resource: appconfig.AppConfigModel{}, update: appconfig.AppConfigUpdateDto{}},
 		// The counts are only set in responses
 		{name: "claim mapping policy", resource: claimmappingpolicy.ClaimMappingPolicy{}, update: claimmappingpolicy.ClaimMappingPolicyDto{}, unmapped: []string{"ClaimCount", "ClientCount"}},
+		// Missing client IDs keep the clients of the category
+		{name: "client category", resource: model.ClientCategory{}, update: clientcategory.ClientCategoryUpdateDto{}, unmapped: []string{"ClientIDs"}},
 		{name: "custom scope", resource: claimmappingpolicy.CustomScope{}, update: claimmappingpolicy.CustomScopeDto{}},
 	}
 

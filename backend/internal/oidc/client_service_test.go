@@ -1361,6 +1361,50 @@ func forEachTestDatabase(t *testing.T, test func(t *testing.T, db *gorm.DB)) {
 	})
 }
 
+func TestClientService_ClientCategory(t *testing.T) {
+	forEachTestDatabase(t, func(t *testing.T, db *gorm.DB) {
+		s := &clientService{db: db, auditLog: &fakeAuditLogger{}, apiAccess: fakeAPIAccess{}}
+
+		user := model.User{Username: "client-category"}
+		require.NoError(t, db.Create(&user).Error)
+		category := model.ClientCategory{Name: "Engineering", Icon: "server", Position: 3}
+		require.NoError(t, db.Create(&category).Error)
+		for _, name := range []string{"Git", "Wiki"} {
+			require.NoError(t, db.Create(&model.Client{Base: model.Base{ID: name}, Name: name}).Error)
+		}
+
+		_, err := s.UpdateClient(t.Context(), "Git", dto.Replace(dto.ClientUpdateDto{Name: "Git", CategoryId: category.ID}), auditlogs.Origin{})
+		require.NoError(t, err)
+
+		// The app list names the category of each app
+		accessible, _, err := s.ListAccessibleClients(t.Context(), user.ID, "", utils.ListRequestOptions{})
+		require.NoError(t, err)
+		require.Len(t, accessible, 2)
+		for _, client := range accessible {
+			if client.Name == "Git" {
+				require.Equal(t, &dto.AccessibleClientCategoryDto{ID: category.ID, Name: "Engineering", Icon: "server", Position: 3}, client.Category)
+			} else {
+				require.Nil(t, client.Category)
+			}
+		}
+
+		// Admins can filter the clients by category
+		filtered, _, err := s.ListClients(t.Context(), "", utils.ListRequestOptions{Filters: map[string][]any{"categoryId": {category.ID}}})
+		require.NoError(t, err)
+		require.Len(t, filtered, 1)
+		require.Equal(t, "Git", filtered[0].Name)
+
+		// An unknown category is rejected
+		_, err = s.UpdateClient(t.Context(), "Wiki", dto.Replace(dto.ClientUpdateDto{Name: "Wiki", CategoryId: "11111111-1111-1111-1111-111111111111"}), auditlogs.Origin{})
+		require.True(t, apperror.IsCode(err, apperror.CodeNotFound), "got %v", err)
+
+		// An empty category takes the client out again
+		updated, err := s.UpdateClient(t.Context(), "Git", dto.Replace(dto.ClientUpdateDto{Name: "Git"}), auditlogs.Origin{})
+		require.NoError(t, err)
+		require.Nil(t, updated.CategoryId)
+	})
+}
+
 func accessibleClientNames(clients []dto.AccessibleClientDto) []string {
 	names := make([]string, len(clients))
 	for i := range clients {

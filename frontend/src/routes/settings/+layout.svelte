@@ -65,6 +65,7 @@
 			'/settings/admin/users',
 			'/settings/admin/user-groups',
 			'/settings/admin/clients',
+			'/settings/admin/client-categories',
 			'/settings/admin/claim-mappings',
 			'/settings/admin/apis',
 			'/settings/account/api-keys',

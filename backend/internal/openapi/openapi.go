@@ -30,6 +30,7 @@ var tags = openapi3.Tags{
 	{Name: "Users", Description: "Users, their passkeys and profile pictures, login codes and signup tokens."},
 	{Name: "User Groups", Description: "Groups and their members."},
 	{Name: "Clients", Description: "Clients with their secrets, logos and allowed groups, plus the clients each user has authorized."},
+	{Name: "Client Categories", Description: "Categories that group the clients into folders in the app list of the users."},
 	{Name: "Custom Scopes", Description: "Scopes of your own that clients can request besides the built-in ones."},
 	{Name: "Claim Mapping Policies", Description: "Policies that decide which claims the tokens of a scope carry and who may request it."},
 	{Name: "APIs", Description: "Your own APIs, their permissions and the clients that may request them."},

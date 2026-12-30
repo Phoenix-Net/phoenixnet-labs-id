@@ -77,6 +77,8 @@ type Client struct {
 	CreatedBy             *User
 	UserAuthorizedClients []UserAuthorizedClient `gorm:"foreignKey:ClientID;references:ID"`
 	ClaimMappingPolicyId  *string
+	CategoryId            *string         `filterable:"true"`
+	Category              *ClientCategory `gorm:"foreignKey:CategoryId"`
 }
 
 // IsValidTokenDurationMinutes reports whether a duration is within the configurable range

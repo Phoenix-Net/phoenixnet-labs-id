@@ -112,7 +112,7 @@ func exportDatabaseTx(tx *gorm.DB, w io.Writer) error {
 
 	// These tables need to be inserted in a specific order because of foreign key constraints
 	// Not all tables are listed here, because not all tables are order-dependent
-	tableOrder := []string{"users", "user_groups", "claim_mapping_policies", "clients", "oauth2_sessions", "apis", "api_permissions", "clients_allowed_apis", "clients_allowed_api_permissions"}
+	tableOrder := []string{"users", "user_groups", "claim_mapping_policies", "client_categories", "clients", "oauth2_sessions", "apis", "api_permissions", "clients_allowed_apis", "clients_allowed_api_permissions"}
 	tableOrderJSON, err := json.Marshal(tableOrder)
 	if err != nil {
 		return err

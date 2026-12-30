@@ -1569,5 +1569,21 @@
 	"domain_move_outdated": "{count, plural, one {# old passkey no longer works.} other {# old passkeys no longer work.}} If people still need them, set <b>PREVIOUS_APP_URL</b> to the old address again.",
 	"domain_move_delete": "Delete old passkeys",
 	"domain_move_delete_question": "Delete old passkeys?",
-	"domain_move_delete_consequence": "{count, plural, =0 {Everyone who can sign in has a new passkey.} one {# user has no other passkey and needs a login code to sign in.} other {# users have no other passkey and need a login code to sign in.}} You can’t undo this."
+	"domain_move_delete_consequence": "{count, plural, =0 {Everyone who can sign in has a new passkey.} one {# user has no other passkey and needs a login code to sign in.} other {# users have no other passkey and need a login code to sign in.}} You can’t undo this.",
+	"category": "Category",
+	"categories": "Categories",
+	"categories_page_description": "Group apps into folders on the My apps page. Categories don’t change who can sign in.",
+	"add_category": "Add category",
+	"add_your_first_category": "Add your first category",
+	"category_name_placeholder": "Engineering",
+	"category_icon_helper": "Shown on the folder in My apps.",
+	"category_apps_helper": "An app can only be in one category, so adding it here takes it out of the one it’s in. Apps without a launch URL don’t show in the folder.",
+	"category_client_helper": "The folder that shows this app in My apps.",
+	"no_category": "No category",
+	"delete_category": "Delete category",
+	"delete_category_consequence": "Its apps stay and show outside of folders again.",
+	"apps": "Apps",
+	"apps_count": "{count, plural, one {# app} other {# apps}}",
+	"no_apps_in_category": "No apps",
+	"more_apps": "More apps"
 }
