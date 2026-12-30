@@ -70,7 +70,7 @@ type UserPreferencesDto struct {
 	APIKeyExpiryEmails               bool               `json:"apiKeyExpiryEmails"`
 	EmailLoginCodes                  *bool              `json:"emailLoginCodes"`
 	PinnedApps                       []string           `json:"pinnedApps" binding:"required,max=100,dive,max=128"`
-	MyAppsLayout                     string             `json:"myAppsLayout" binding:"required,oneof=folders rows grid all"`
+	MyAppsLayout                     string             `json:"myAppsLayout" binding:"required,oneof=folders rows all"`
 	BackupPasskeyReminderDismissedAt *datatype.DateTime `json:"backupPasskeyReminderDismissedAt"`
 }
 

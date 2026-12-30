@@ -1588,7 +1588,6 @@
 	"in_category": "In {name}",
 	"more_apps": "More apps",
 	"apps_layout_folders": "Folders",
-	"apps_layout_rows": "Category rows",
-	"apps_layout_grid": "Category grids",
-	"apps_layout_all": "All apps, no categories"
+	"apps_layout_rows": "Rows",
+	"apps_layout_all": "All Apps (Unsorted)"
 }
