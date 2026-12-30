@@ -77,6 +77,19 @@
 			]
 		},
 		{ label: m.type(), key: 'type', value: typeLabel, hideBelow: 760 },
+		// Without any category the column would be empty
+		...(data.categories.length > 0
+			? ([
+					{
+						label: m.category(),
+						column: 'categoryId',
+						hideBelow: 900,
+						value: (client) =>
+							data.categories.find((category) => category.id === client.categoryId)?.name ?? '',
+						filterableValues: data.categories.map(({ id, name }) => ({ label: name, value: id }))
+					}
+				] satisfies AdvancedTableColumn<ClientWithAllowedGroups>[])
+			: []),
 		{
 			label: m.status(),
 			column: 'disabled',
@@ -279,4 +292,4 @@
 	{/if}
 </div>
 
-<ClientCreateSheet bind:open={createOpen} />
+<ClientCreateSheet bind:open={createOpen} categories={data.categories} />

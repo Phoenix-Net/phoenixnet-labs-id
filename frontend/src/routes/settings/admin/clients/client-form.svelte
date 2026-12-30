@@ -12,6 +12,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import ClaimMappingPolicyService from '#lib/services/claim-mapping-policy-service.ts';
 	import appConfigStore from '#lib/stores/application-configuration-store.ts';
+	import type { ClientCategory } from '#lib/types/client-category.type.ts';
 	import type { ClaimMappingPolicyMetadataDto } from '#lib/types/claim-mapping-policy.type.ts';
 	import type { Client, ClientCreateWithLogo, ClientLogoPreset } from '#lib/types/oidc.type.ts';
 	import { cachedClientLogo } from '#lib/utils/cached-asset-util.ts';
@@ -26,6 +27,7 @@
 	import ArrowRightIcon from '~icons/solar/arrow-right-linear';
 	import { z } from 'zod/v4';
 	import { claimsCount, policyHref } from '../claim-mappings/claim-mapping-util';
+	import { categoryItems } from '../client-categories/category-util';
 	import ChangedMarker from './changed-marker.svelte';
 	import ClientTypeTiles from './client-type-tiles.svelte';
 	import CallbackUrlInput from './callback-url-input.svelte';
@@ -35,11 +37,14 @@
 		callback,
 		existingClient,
 		defaultSigningAlgorithm,
+		categories,
 		claimMappingPolicies
 	}: {
 		existingClient: Client;
 		// The default key's algorithm, which is the first one discovery lists
 		defaultSigningAlgorithm: string;
+		// Without any category the select is left out
+		categories: ClientCategory[];
 		// Left out while the claim mappings feature is off, which hides the Claims section
 		claimMappingPolicies?: ClaimMappingPolicyMetadataDto[];
 		callback: (client: Partial<ClientCreateWithLogo>) => Promise<void>;
@@ -87,7 +92,8 @@
 		darkLogoUrl: optionalUrl,
 		accessTokenDurationMinutes: durationSchema,
 		refreshTokenDurationMinutes: durationSchema,
-		claimMappingPolicyId: z.string()
+		claimMappingPolicyId: z.string(),
+		categoryId: z.string()
 	});
 
 	type FormSchema = typeof formSchema;
@@ -109,7 +115,8 @@
 		darkLogoUrl: '',
 		accessTokenDurationMinutes: existingClient.accessTokenDurationMinutes,
 		refreshTokenDurationMinutes: existingClient.refreshTokenDurationMinutes,
-		claimMappingPolicyId: existingClient.claimMappingPolicyId || ''
+		claimMappingPolicyId: existingClient.claimMappingPolicyId || '',
+		categoryId: existingClient.categoryId || ''
 	});
 	const { inputs } = formStore;
 
@@ -326,6 +333,21 @@
 					inputClass="font-mono"
 					bind:input={$inputs.launchURL}
 				/>
+				{#if categories.length > 0}
+					<FormInput
+						label={m.category()}
+						optional
+						description={m.category_client_helper()}
+						labelFor="client-category"
+						input={$inputs.categoryId}
+					>
+						<SearchableSelect
+							id="client-category"
+							items={categoryItems(categories)}
+							bind:value={$inputs.categoryId.value}
+						/>
+					</FormInput>
+				{/if}
 			</div>
 			<ClientTypeTiles
 				bind:isPublic={() => $inputs.isPublic.value, setPublic}

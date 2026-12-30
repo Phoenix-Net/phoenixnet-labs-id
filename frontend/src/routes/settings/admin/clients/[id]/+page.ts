@@ -1,4 +1,5 @@
 import ApisService from '#lib/services/apis-service.ts';
+import ClientCategoryService from '#lib/services/client-category-service.ts';
 import ClaimMappingPolicyService from '#lib/services/claim-mapping-policy-service.ts';
 import OidcService from '#lib/services/oidc-service.ts';
 import type { OidcDiscoveryConfiguration } from '#lib/types/oidc.type.ts';
@@ -11,23 +12,30 @@ export const load: PageLoad = async ({ fetch, params }) => {
 	const id = decodeClientIdParam(params.id);
 
 	// The API grants load with the page, because they decide whether the Access tab's Advanced section starts open
-	const [client, scimServiceProvider, oidcConfiguration, apiGrants, claimMappingPolicies] =
-		await Promise.all([
-			oidcService.getClient(id),
-			oidcService.getScimResourceProvider(id).catch(() => undefined),
-			fetch('/.well-known/openid-configuration').then(
-				(response) => response.json() as Promise<OidcDiscoveryConfiguration>
-			),
-			new ApisService().listClientApis(id),
-			// Admins without access to claim mapping policies still get the page, just without the policy select
-			policyService
-				.listClaimMappingPolicies({
-					pagination: { page: 1, limit: 20 },
-					sort: { column: 'isDefault', direction: 'desc' }
-				})
-				.then((policies) => policies.data)
-				.catch(() => undefined)
-		]);
+	const [
+		client,
+		scimServiceProvider,
+		oidcConfiguration,
+		apiGrants,
+		categories,
+		claimMappingPolicies
+	] = await Promise.all([
+		oidcService.getClient(id),
+		oidcService.getScimResourceProvider(id).catch(() => undefined),
+		fetch('/.well-known/openid-configuration').then(
+			(response) => response.json() as Promise<OidcDiscoveryConfiguration>
+		),
+		new ApisService().listClientApis(id),
+		new ClientCategoryService().list(),
+		// Admins without access to claim mapping policies still get the page, just without the policy select
+		policyService
+			.listClaimMappingPolicies({
+				pagination: { page: 1, limit: 20 },
+				sort: { column: 'isDefault', direction: 'desc' }
+			})
+			.then((policies) => policies.data)
+			.catch(() => undefined)
+	]);
 
 	// The select labels the selected policy from its items, so a policy outside the first page is loaded on its own
 	if (
@@ -45,6 +53,7 @@ export const load: PageLoad = async ({ fetch, params }) => {
 		scimServiceProvider,
 		oidcConfiguration,
 		apiGrants,
+		categories,
 		claimMappingPolicies
 	};
 };

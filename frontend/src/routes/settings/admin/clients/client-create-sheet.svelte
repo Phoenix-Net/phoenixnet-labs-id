@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import SearchableSelect from '#lib/components/form/searchable-select.svelte';
 	import FormInput from '#lib/components/form/form-input.svelte';
 	import { Button } from '@pocket-id/ui/button';
 	import * as Sheet from '@pocket-id/ui/sheet';
 	import { m } from '#lib/paraglide/messages.js';
 	import OIDCService from '#lib/services/oidc-service.ts';
 	import clientSecretStore from '#lib/stores/client-secret-store.ts';
+	import type { ClientCategory } from '#lib/types/client-category.type.ts';
 	import { encodeClientIdParam } from '#lib/utils/client-id-util.ts';
 	import { axiosErrorToast } from '#lib/utils/error-util.ts';
 	import { preventDefault } from '#lib/utils/event-util.ts';
@@ -16,9 +18,11 @@
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { z } from 'zod/v4';
+	import { categoryItems } from '../client-categories/category-util';
 	import ClientTypeTiles from './client-type-tiles.svelte';
 
-	let { open = $bindable() }: { open: boolean } = $props();
+	let { open = $bindable(), categories }: { open: boolean; categories: ClientCategory[] } =
+		$props();
 
 	const oidcService = new OIDCService();
 	const formId = $props.id();
@@ -30,6 +34,7 @@
 		name: z.string().min(2).max(50),
 		isPublic: z.boolean(),
 		callbackURL: emptyToUndefined(callbackUrlSchema),
+		categoryId: z.string(),
 		id: emptyToUndefined(
 			z
 				.string()
@@ -39,7 +44,13 @@
 		)
 	});
 
-	const formStore = createForm(formSchema, { name: '', isPublic: false, callbackURL: '', id: '' });
+	const formStore = createForm(formSchema, {
+		name: '',
+		isPublic: false,
+		callbackURL: '',
+		categoryId: '',
+		id: ''
+	});
 	const { inputs } = formStore;
 
 	// A closed sheet starts empty the next time it opens
@@ -64,6 +75,7 @@
 				name: data.name,
 				isPublic: data.isPublic,
 				callbackURLs: data.callbackURL ? [data.callbackURL] : [],
+				categoryId: data.categoryId,
 				notes: '',
 				logoutCallbackURLs: [],
 				backchannelLogoutURL: '',
@@ -105,6 +117,21 @@
 				inputClass="font-mono"
 				bind:input={$inputs.callbackURL}
 			/>
+			{#if categories.length > 0}
+				<FormInput
+					label={m.category()}
+					optional
+					description={m.category_client_helper()}
+					labelFor="{formId}-category"
+					input={$inputs.categoryId}
+				>
+					<SearchableSelect
+						id="{formId}-category"
+						items={categoryItems(categories)}
+						bind:value={$inputs.categoryId.value}
+					/>
+				</FormInput>
+			{/if}
 			<div class="flex flex-col gap-4">
 				<button
 					type="button"

@@ -151,6 +151,10 @@ func (s *clientService) CreateClient(ctx context.Context, input dto.ClientCreate
 	if err != nil {
 		return model.Client{}, "", err
 	}
+	err = checkClientCategoryExists(ctx, s.db, input.CategoryId)
+	if err != nil {
+		return model.Client{}, "", err
+	}
 
 	// A client ID is also the audience of the client's login tokens, so one that names an API would let them pass as that API's tokens without an API grant
 	if input.ID != "" && s.apiAccess != nil {
@@ -240,6 +244,10 @@ func (s *clientService) UpdateClient(ctx context.Context, clientID string, updat
 	if err != nil {
 		return model.Client{}, err
 	}
+	err = checkClientCategoryExists(ctx, tx, input.CategoryId)
+	if err != nil {
+		return model.Client{}, err
+	}
 
 	if !input.IsGroupRestricted {
 		// Clear allowed user groups if the restriction is removed
@@ -265,6 +273,7 @@ func (s *clientService) UpdateClient(ctx context.Context, clientID string, updat
 				"AccessTokenDurationMinutes",
 				"RefreshTokenDurationMinutes",
 				"ClaimMappingPolicyId",
+				"CategoryId",
 				"Disabled",
 			).
 			Updates(&client).Error
@@ -349,6 +358,7 @@ func clientChanges(before, after model.Client) string {
 		"accessTokenDurationMinutes":          before.AccessTokenDurationMinutes != after.AccessTokenDurationMinutes,
 		"refreshTokenDurationMinutes":         before.RefreshTokenDurationMinutes != after.RefreshTokenDurationMinutes,
 		"claimMappingPolicyId":                !reflect.DeepEqual(before.ClaimMappingPolicyId, after.ClaimMappingPolicyId),
+		"categoryId":                          !reflect.DeepEqual(before.CategoryId, after.CategoryId),
 		"federatedIdentities":                 federatedIdentitiesChanged(before, after),
 	}
 
@@ -385,6 +395,23 @@ func checkClaimMappingPolicyExists(ctx context.Context, db *gorm.DB, policyID st
 	return nil
 }
 
+// checkClientCategoryExists reports an unknown category as not found, instead of letting the insert fail on the foreign key
+func checkClientCategoryExists(ctx context.Context, db *gorm.DB, categoryID string) error {
+	if categoryID == "" {
+		return nil
+	}
+
+	var count int64
+	err := db.WithContext(ctx).Model(&model.ClientCategory{}).Where("id = ?", categoryID).Count(&count).Error
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		return apperror.NotFound("Client category")
+	}
+	return nil
+}
+
 func updateClientModelFromDto(client *model.Client, input *dto.ClientUpdateDto) error {
 	// Update fields that remain locally managed for every client type
 	client.Notes = input.Notes
@@ -404,6 +431,12 @@ func updateClientModelFromDto(client *model.Client, input *dto.ClientUpdateDto) 
 		client.ClaimMappingPolicyId = nil
 	} else {
 		client.ClaimMappingPolicyId = new(input.ClaimMappingPolicyId)
+	}
+
+	if input.CategoryId == "" {
+		client.CategoryId = nil
+	} else {
+		client.CategoryId = new(input.CategoryId)
 	}
 
 	// Token lifetimes are optional, so a zero value falls back to the default
@@ -1096,6 +1129,7 @@ func (s *clientService) ListAccessibleClients(ctx context.Context, userID string
 		WithContext(ctx).
 		Model(&model.Client{}).
 		Preload("UserAuthorizedClients", "user_id = ?", userID).
+		Preload("Category").
 		Where(`clients.is_group_restricted = ? OR EXISTS (
 			SELECT 1 FROM clients_allowed_user_groups
 			WHERE clients_allowed_user_groups.client_id = clients.id
@@ -1146,6 +1180,14 @@ func (s *clientService) ListAccessibleClients(ctx context.Context, userID string
 			HasDarkLogo: client.HasDarkLogo(),
 			ClientType:  string(client.ClientType),
 			LastUsedAt:  lastUsedAt,
+		}
+		if client.Category != nil {
+			dtos[i].Category = &dto.AccessibleClientCategoryDto{
+				ID:       client.Category.ID,
+				Name:     client.Category.Name,
+				Icon:     client.Category.Icon,
+				Position: client.Category.Position,
+			}
 		}
 	}
 

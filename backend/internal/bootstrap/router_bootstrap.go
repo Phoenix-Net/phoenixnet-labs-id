@@ -230,6 +230,7 @@ func registerRoutes(r *gin.Engine, svc *services, auth *authz.Middleware, rateLi
 	)
 	svc.usersModule.RegisterRoutes(apiRouter, rateLimitMiddleware.AddPerUser(middleware.RateLimitProfilePictureUpload), fileSizeLimitMiddleware.Add(10<<20))
 	svc.claimMappingPolicyModule.RegisterRoutes(apiRouter)
+	svc.clientCategoryModule.RegisterRoutes(apiRouter)
 	svc.appConfigService.RegisterRoutes(apiRouter, baseGroup, svc.emailModule)
 	svc.ldapSyncModule.RegisterRoutes(apiRouter)
 	svc.appAssetsModule.RegisterRoutes(apiRouter, fileSizeLimitMiddleware.Add(10<<20))

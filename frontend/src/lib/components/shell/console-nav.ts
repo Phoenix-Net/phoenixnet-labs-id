@@ -42,6 +42,7 @@ export function consoleSections(group: NavGroup, features: Features | null): Con
 	const configuration = item(CONFIG_URL)!;
 	const applications = [
 		clients,
+		item('/settings/admin/client-categories'),
 		item('/settings/admin/claim-mappings'),
 		item('/settings/admin/apis')
 	].filter((i) => !!i);
@@ -50,10 +51,12 @@ export function consoleSections(group: NavGroup, features: Features | null): Con
 	return [
 		{ id: 'overview', label: m.overview(), icon: Home, href: OVERVIEW_URL },
 		{ id: 'directory', label: m.directory(), icon: Directory, children: [users, userGroups] },
-		// A section with a single page would only add a click
-		applications.length > 1
-			? { id: 'applications', label: m.applications(), icon: clients.icon, children: applications }
-			: { id: 'applications', ...clients },
+		{
+			id: 'applications',
+			label: m.applications(),
+			icon: clients.icon,
+			children: applications
+		},
 		{ id: 'audit-log', ...auditLog },
 		{
 			id: 'configuration',
