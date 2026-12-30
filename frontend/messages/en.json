@@ -1585,5 +1585,6 @@
 	"apps": "Apps",
 	"apps_count": "{count, plural, one {# app} other {# apps}}",
 	"no_apps_in_category": "No apps",
+	"in_category": "In {name}",
 	"more_apps": "More apps"
 }

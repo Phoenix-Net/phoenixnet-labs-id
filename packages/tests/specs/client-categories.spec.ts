@@ -23,9 +23,9 @@ test('An admin creates a category and users find its apps in a folder', async ({
 	await sheet.getByLabel('Name').fill('Engineering');
 	await sheet.getByRole('button', { name: /^Icon:/ }).click();
 	await page.getByRole('option', { name: 'code square' }).click();
-	await sheet.getByRole('combobox', { name: 'Apps' }).click();
-	await page.getByRole('option', { name: nextcloud.name }).click();
-	await page.keyboard.press('Escape');
+	await sheet.getByRole('searchbox', { name: 'Apps' }).fill('next');
+	await expect(sheet.getByRole('checkbox')).toHaveCount(1);
+	await sheet.getByRole('checkbox', { name: nextcloud.name }).click();
 	await sheet.getByRole('button', { name: 'Add category' }).click();
 
 	await expect(page.getByText('Engineering added')).toBeVisible();

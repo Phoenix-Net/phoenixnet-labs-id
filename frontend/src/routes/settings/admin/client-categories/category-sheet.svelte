@@ -1,6 +1,5 @@
 <script lang="ts">
 	import FormInput from '#lib/components/form/form-input.svelte';
-	import MultiSelect from '#lib/components/form/multi-select.svelte';
 	import ScopeIconPicker from '#lib/components/form/scope-icon-picker.svelte';
 	import { Button } from '@pocket-id/ui/button';
 	import * as Sheet from '@pocket-id/ui/sheet';
@@ -8,23 +7,26 @@
 	import ClientCategoryService from '#lib/services/client-category-service.ts';
 	import OIDCService from '#lib/services/oidc-service.ts';
 	import type { ClientCategory } from '#lib/types/client-category.type.ts';
-	import type { ClientMetaData } from '#lib/types/oidc.type.ts';
+	import type { Client } from '#lib/types/oidc.type.ts';
 	import { axiosErrorToast } from '#lib/utils/error-util.ts';
 	import { preventDefault } from '#lib/utils/event-util.ts';
 	import { createForm } from '#lib/utils/form-util.ts';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { z } from 'zod/v4';
+	import AppGrid from './app-grid.svelte';
 	import { defaultCategoryIcon, suggestedCategoryIcons } from './category-util';
 
 	let {
 		open = $bindable(),
 		category,
+		categories,
 		onSaved
 	}: {
 		open: boolean;
 		// The category to edit, or undefined to create a new one
 		category?: ClientCategory;
+		categories: ClientCategory[];
 		onSaved: () => unknown;
 	} = $props();
 
@@ -33,7 +35,7 @@
 	const formId = $props.id();
 
 	let isLoading = $state(false);
-	let clients = $state<ClientMetaData[]>([]);
+	let clients = $state<Client[]>();
 
 	const formStore = createForm(
 		z.object({
@@ -48,21 +50,20 @@
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
-			// The clients of the category are known already, so they show while the others load
-			clients = category?.clients ?? [];
+			clients = undefined;
 			formStore.commit({
 				name: category?.name ?? '',
 				icon: category?.icon || defaultCategoryIcon,
-				clientIds: clients.map((client) => client.id)
+				clientIds: (category?.clients ?? []).map((client) => client.id)
 			});
 			formStore.reset();
 			loadClients().catch(axiosErrorToast);
 		});
 	});
 
-	// The server caps a page at 100 clients, so every page is loaded for the select to search all of them
+	// The server caps a page at 100 clients, so every page is loaded for the grid to show all of them
 	async function loadClients() {
-		const loaded: ClientMetaData[] = [];
+		const loaded: Client[] = [];
 		let totalPages = 1;
 		for (let page = 1; page <= totalPages; page++) {
 			const result = await oidcService.listClients({
@@ -122,10 +123,12 @@
 				labelFor="{formId}-apps"
 				input={$inputs.clientIds}
 			>
-				<MultiSelect
-					id="{formId}-apps"
-					items={clients.map(({ id, name }) => ({ value: id, label: name }))}
-					bind:selectedItems={$inputs.clientIds.value}
+				<AppGrid
+					searchId="{formId}-apps"
+					{clients}
+					{categories}
+					categoryId={category?.id}
+					bind:selected={$inputs.clientIds.value}
 				/>
 			</FormInput>
 		</form>
