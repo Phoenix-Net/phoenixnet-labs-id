@@ -26,6 +26,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/pocket-id/pocket-id/backend/internal/apperror"
 	"github.com/pocket-id/pocket-id/backend/internal/common"
@@ -307,6 +310,44 @@ func TestRequestLoggerOmitsTokens(t *testing.T) {
 }
 
 // A HEAD response with a body, or one that closes the connection unannounced, makes a reverse proxy fail the next request it sends on that connection
+func TestTracesOmitTheQuery(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	previousProvider := otel.GetTracerProvider()
+	t.Cleanup(func() { otel.SetTracerProvider(previousProvider) })
+	spans := tracetest.NewSpanRecorder()
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans)))
+
+	router := gin.New()
+	require.NoError(t, configureEngine(router))
+	router.GET("/api/oidc/end-session", func(*gin.Context) {})
+	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/oidc/end-session?id_token_hint=secret", nil))
+
+	require.Len(t, spans.Ended(), 1)
+	require.NotContains(t, fmt.Sprint(spans.Ended()[0].Attributes()), "secret")
+}
+
+func TestStalledClientCannotHoldResponseOpen(t *testing.T) {
+	done := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		defer close(done)
+		_, _ = io.Copy(limitedWriter{ResponseWriter: w, timeout: 100 * time.Millisecond}, bytes.NewReader(make([]byte, 64<<20)))
+	}))
+	t.Cleanup(server.Close)
+
+	// The client asks for a response that is larger than the socket buffers and never reads it
+	conn, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", server.Listener.Addr().String())
+	require.NoError(t, err)
+	defer conn.Close()
+	_, err = io.WriteString(conn, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+	require.NoError(t, err)
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the response is still open")
+	}
+}
+
 func TestHeadResponsesHaveNoBodyAndKeepConnectionOpen(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

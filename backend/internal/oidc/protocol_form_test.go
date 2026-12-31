@@ -33,7 +33,7 @@ func newProtocolTestRouter(t *testing.T, client model.Client) *gin.Engine {
 	require.NoError(t, err)
 	db := testutils.NewDatabaseForTest(t)
 	require.NoError(t, db.Create(&client).Error)
-	provider, err := newProvider(NewStore(db, nil), nil, testTokenSigner{key: key}, Config{
+	provider, err := newProvider(NewStore(db, nil), nil, nil, testTokenSigner{key: key}, Config{
 		BaseURL: baseURL, TokenBaseURL: baseURL, Secret: []byte("test-secret"), InternalTokenKeys: testInternalTokenKeys,
 	}, nil)
 	require.NoError(t, err)
@@ -77,6 +77,14 @@ func TestPushedAuthorizationRequestRefusesOversizedRequestObject(t *testing.T) {
 	rec = push(strings.Repeat("<", maxRequestParametersSize/2))
 	require.Equal(t, http.StatusBadRequest, rec.Code)
 	require.Contains(t, rec.Body.String(), "The authorization request is too large.")
+}
+
+// The client's credentials don't count toward the size limit of the stored form, so they must not end up in the interaction session
+func TestAuthorizeDoesNotStoreClientCredentials(t *testing.T) {
+	requester := fosite.NewAuthorizeRequest()
+	requester.Form = url.Values{"state": {"state"}, "client_secret": {"secret"}, "client_assertion": {"assertion"}}
+
+	require.Equal(t, map[string]string{"state": "state"}, authorizeRequestParams(requester))
 }
 
 func TestParseProtocolFormIgnoresTheBodyOfGetRequests(t *testing.T) {

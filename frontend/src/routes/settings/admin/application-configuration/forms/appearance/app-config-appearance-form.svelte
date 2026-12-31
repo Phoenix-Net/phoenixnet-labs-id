@@ -335,6 +335,12 @@
 				</RadioGroup.Item>
 			{/each}
 		</RadioGroup.Root>
+		<div class="flex items-center justify-between gap-4">
+			<label for="{uid}-squircle" class="text-control text-fg font-medium">
+				{m.appearance_squircle()}
+			</label>
+			<Switch id="{uid}-squircle" bind:checked={appearance.value.squircle} />
+		</div>
 	</PreviewSection>
 
 	<PreviewSection title={m.appearance_animations()} preview={motionPreview}>
@@ -347,7 +353,12 @@
 				(v) => (appearance.value.animations = v === 'true')
 			}
 		>
-			{#each [{ value: true, label: m.on() }, { value: false, label: m.off() }] as option (option.value)}
+			{#each
+				[
+					{ value: true, label: m.on() },
+					{ value: false, label: m.off() }
+				] as option (option.value)
+			}
 				<RadioGroup.Item
 					value={String(option.value)}
 					class={cn(tileClass, 'flex flex-col items-start gap-3 p-3.5')}
@@ -390,7 +401,15 @@
 		<h3 class="font-display text-display-m text-fg">{m.appearance_sample_sign_in_methods()}</h3>
 		<p class="text-body text-fg-muted mt-2">{m.appearance_sample_sign_in_methods_description()}</p>
 		<div class="mt-4 flex flex-col">
-			{#each [{ title: m.passkeys(), text: m.appearance_sample_passkeys_status() }, { title: m.appearance_sample_login_codes(), text: m.appearance_sample_login_codes_description() }] as row (row.title)}
+			{#each
+				[
+					{ title: m.passkeys(), text: m.appearance_sample_passkeys_status() },
+					{
+						title: m.appearance_sample_login_codes(),
+						text: m.appearance_sample_login_codes_description()
+					}
+				] as row (row.title)
+			}
 				<div
 					class="flex flex-col gap-0.5 py-3 shadow-[inset_0_-1px_0_var(--border)] last:shadow-none"
 				>

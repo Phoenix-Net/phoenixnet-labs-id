@@ -177,7 +177,7 @@
 </script>
 
 <svelte:head>
-	<title>{m.sign_in_to({ name: client.name })}</title>
+	<title>{m.sign_in_to({ name: clientName })}</title>
 </svelte:head>
 
 <SignInWrapper wide={showScopes} done={view === 'success'}>
@@ -203,13 +203,15 @@
 		</p>
 	{:else}
 		<AuthHeading
-			title={view === 'select_account'
-				? m.auth_choose_an_account()
-				: view === 'reauthenticate'
-					? m.auth_confirm_its_you()
-					: view === 'consent'
-						? m.auth_allow_access()
-						: m.auth_sign_in_to_client({ name: clientName })}
+			title={
+				view === 'select_account'
+					? m.auth_choose_an_account()
+					: view === 'reauthenticate'
+						? m.auth_confirm_its_you()
+						: view === 'consent'
+							? m.auth_allow_access()
+							: m.auth_sign_in_to_client({ name: clientName })
+			}
 		>
 			{#if passkeysUnsupported}
 				{m.auth_passkeys_not_supported()}

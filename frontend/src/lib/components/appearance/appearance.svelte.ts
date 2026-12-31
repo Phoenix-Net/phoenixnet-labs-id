@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import AppConfigService from '#lib/services/app-config-service.ts';
 import type { AllAppConfig } from '#lib/types/application-configuration.type.ts';
 import {
+	cachedSquareLogo,
 	cachedApplicationLogo,
 	cachedBackgroundImage,
 	cachedDefaultProfilePicture,
@@ -37,6 +38,7 @@ export type Appearance = {
 	textSize: number;
 	// Multiplies every radius token
 	radius: number;
+	squircle: boolean;
 	// Off stops transitions and animations for everyone, as if each visitor's system asked for reduced motion
 	animations: boolean;
 };
@@ -71,6 +73,7 @@ export const defaultAppearance: Appearance = {
 	font: { kind: 'serif' },
 	textSize: 16,
 	radius: 1.25,
+	squircle: false,
 	animations: true
 };
 
@@ -173,6 +176,7 @@ export type BrandImageKey =
 	| 'background'
 	| 'emailLogo'
 	| 'favicon'
+	| 'squareLogo'
 	| 'defaultProfilePicture';
 
 export const brandImages: {
@@ -180,7 +184,7 @@ export const brandImages: {
 	envVariable: string;
 	title: () => string;
 	name: () => string;
-	label?: () => string;
+	description: () => string;
 	spec: () => string;
 	url: () => string;
 	accept: string;
@@ -193,24 +197,24 @@ export const brandImages: {
 	{
 		key: 'logoLight',
 		envVariable: 'LOGO_LIGHT_PATH',
-		title: m.logo,
+		title: m.light_logo,
 		name: m.config_image_light_logo,
-		label: m.light,
+		description: m.config_light_logo_description,
 		spec: m.config_logo_spec,
 		url: () => cachedApplicationLogo.getUrl(true),
-		accept: 'image/svg+xml, image/png, image/webp',
+		accept: 'image/svg+xml, image/png, image/webp, image/jpeg, image/avif, image/gif',
 		canReset: true,
 		minWidth: 256
 	},
 	{
 		key: 'logoDark',
 		envVariable: 'LOGO_DARK_PATH',
-		title: m.logo,
+		title: m.dark_logo,
 		name: m.config_image_dark_logo,
-		label: m.dark,
+		description: m.config_dark_logo_description,
 		spec: m.config_logo_spec,
 		url: () => cachedApplicationLogo.getUrl(false),
-		accept: 'image/svg+xml, image/png, image/webp',
+		accept: 'image/svg+xml, image/png, image/webp, image/jpeg, image/avif, image/gif',
 		well: 'dark',
 		canReset: true,
 		minWidth: 256
@@ -220,9 +224,10 @@ export const brandImages: {
 		envVariable: 'BACKGROUND_IMAGE_PATH',
 		title: m.config_signin_background,
 		name: m.config_image_background,
+		description: m.config_signin_background_description,
 		spec: m.config_signin_background_spec,
 		url: () => cachedBackgroundImage.getUrl(),
-		accept: 'image/jpeg, image/png, image/webp',
+		accept: 'image/jpeg, image/png, image/webp, image/avif, image/gif, image/svg+xml',
 		variant: 'background',
 		well: 'surface',
 		canRemove: true,
@@ -233,6 +238,7 @@ export const brandImages: {
 		envVariable: 'EMAIL_LOGO_PATH',
 		title: m.email_logo,
 		name: m.config_image_email_logo,
+		description: m.config_email_logo_description,
 		spec: m.config_email_logo_spec,
 		url: () => cachedEmailLogo.getUrl(),
 		accept: 'image/png, image/jpeg'
@@ -242,15 +248,28 @@ export const brandImages: {
 		envVariable: 'FAVICON_PATH',
 		title: m.favicon,
 		name: m.config_image_favicon,
+		description: m.config_favicon_description,
 		spec: m.config_favicon_spec,
 		url: () => '/api/application-assets/favicon',
 		accept: 'image/svg+xml, image/png, image/x-icon'
+	},
+	{
+		key: 'squareLogo',
+		envVariable: 'SQUARE_LOGO_PATH',
+		title: m.square_logo,
+		name: m.config_image_square_logo,
+		description: m.config_square_logo_description,
+		spec: m.config_square_logo_spec,
+		url: () => cachedSquareLogo.getUrl(),
+		accept: 'image/png',
+		minWidth: 512
 	},
 	{
 		key: 'defaultProfilePicture',
 		envVariable: 'DEFAULT_PROFILE_PICTURE_PATH',
 		title: m.default_profile_picture,
 		name: m.config_image_default_profile_picture,
+		description: m.config_default_profile_picture_description,
 		spec: m.config_default_profile_picture_spec,
 		url: () => cachedDefaultProfilePicture.getUrl(),
 		accept: 'image/png, image/jpeg, image/webp',
@@ -382,8 +401,15 @@ class AppearanceDraft {
 
 	// The files go first, so no one gets an appearance whose font or images are still missing
 	async save(update: (config: Partial<AllAppConfig>) => Promise<void>) {
-		const { logoLight, logoDark, background, emailLogo, favicon, defaultProfilePicture } =
-			this.images;
+		const {
+			logoLight,
+			logoDark,
+			background,
+			emailLogo,
+			favicon,
+			squareLogo,
+			defaultProfilePicture
+		} = this.images;
 		const font = this.locked
 			? undefined
 			: this.value.font.kind === 'custom'
@@ -394,6 +420,7 @@ class AppearanceDraft {
 		await Promise.all([
 			font === null ? appConfigService.deleteFont() : font && appConfigService.updateFont(font),
 			favicon && appConfigService.updateFavicon(favicon),
+			squareLogo && appConfigService.updateSquareLogo(squareLogo),
 			emailLogo && appConfigService.updateEmailLogo(emailLogo),
 			logoLight === null
 				? appConfigService.deleteLogo(true)
@@ -621,6 +648,9 @@ function savedColorVars(mode: Mode, a: Appearance) {
 	};
 }
 
+// A squircle cuts less off a corner than a circle of the same radius, so this factor makes both curves meet the corner's diagonal at the same point
+const SQUIRCLE_RADIUS_SCALE = 1.84;
+
 function typeVars(a: Appearance, base: ThemeBase, full: boolean) {
 	const scale = a.textSize / THEME_TEXT_SIZE;
 	const vars: Record<string, string> = {};
@@ -629,12 +659,18 @@ function typeVars(a: Appearance, base: ThemeBase, full: boolean) {
 		if (t.leading) vars[`text-${t.token}--line-height`] = `calc(${t.leading} * ${scale})`;
 		if (t.tracking) vars[`text-${t.token}--letter-spacing`] = `calc(${t.tracking} + ${TRACKING}em)`;
 	}
-	if (full || a.radius !== 1)
-		for (const { token, value } of base.radii) vars[token] = `calc(${value} * ${a.radius})`;
-	if (full) vars['appearance-radius'] = String(a.radius);
+	// Browsers without corner-shape draw round corners, which must keep their radius
+	const squircle = a.squircle && CSS.supports('corner-shape', 'squircle');
+	const radius = a.radius * (squircle ? SQUIRCLE_RADIUS_SCALE : 1);
+	if (full || radius !== 1)
+		for (const { token, value } of base.radii) vars[token] = `calc(${value} * ${radius})`;
+	if (full) vars['appearance-radius'] = String(radius);
+	vars['corner-shape'] = squircle ? 'squircle' : 'round';
 
 	// Small tiles are drawn at the default radius, so they scale relative to it
-	vars['tile-radius-scale'] = String(a.radius / defaultAppearance.radius);
+	vars['tile-radius-scale'] = String(radius / defaultAppearance.radius);
+	// SVG shapes ignore corner-shape, so they keep the radius of round corners
+	vars['svg-radius-scale'] = String(a.radius / defaultAppearance.radius);
 
 	// A custom font replaces the theme's Young Serif, and a preview goes back to it when the draft has none
 	if (a.font.kind === 'custom')
