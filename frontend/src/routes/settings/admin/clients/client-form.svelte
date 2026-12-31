@@ -376,11 +376,13 @@
 			<SettingRow
 				title={m.pkce()}
 				description={m.pkce_row_description()}
-				consequence={$inputs.isPublic.value
-					? m.public_clients_always_use_pkce()
-					: pkceRecommended
-						? m.name_supports_pkce({ name: existingClient.name })
-						: undefined}
+				consequence={
+					$inputs.isPublic.value
+						? m.public_clients_always_use_pkce()
+						: pkceRecommended
+							? m.name_supports_pkce({ name: existingClient.name })
+							: undefined
+				}
 			>
 				{#snippet control(props)}
 					<Switch
@@ -489,7 +491,8 @@
 							<ChangedMarker
 								label={m.access_token_lifetime()}
 								onReset={() =>
-									($inputs.accessTokenDurationMinutes.value = defaultAccessTokenMinutes)}
+									($inputs.accessTokenDurationMinutes.value = defaultAccessTokenMinutes)
+								}
 							/>
 						{/if}
 					</div>
@@ -508,7 +511,8 @@
 							<ChangedMarker
 								label={m.refresh_token_inactivity_timeout()}
 								onReset={() =>
-									($inputs.refreshTokenDurationMinutes.value = defaultRefreshTokenMinutes)}
+									($inputs.refreshTokenDurationMinutes.value = defaultRefreshTokenMinutes)
+								}
 							/>
 						{/if}
 					</div>
@@ -516,9 +520,11 @@
 				<SettingRow
 					title={m.signing_algorithm()}
 					description={m.signing_algorithm_description({ name: existingClient.name })}
-					consequence={$inputs.tokenSigningAlg.value.startsWith('ML-DSA')
-						? m.signing_algorithm_ml_dsa_consequence()
-						: undefined}
+					consequence={
+						$inputs.tokenSigningAlg.value.startsWith('ML-DSA')
+							? m.signing_algorithm_ml_dsa_consequence()
+							: undefined
+					}
 					changed={changed.signing}
 					onReset={() => ($inputs.tokenSigningAlg.value = '')}
 				>

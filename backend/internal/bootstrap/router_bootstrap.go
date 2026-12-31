@@ -22,6 +22,7 @@ import (
 	"github.com/italypaleale/francis/builtin/ratelimit"
 	"github.com/italypaleale/go-kit/servicerunner"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
+	semconv "go.opentelemetry.io/otel/semconv/v1.30.0"
 	"go.opentelemetry.io/otel/trace"
 	"gorm.io/gorm"
 
@@ -134,8 +135,10 @@ func configureEngine(r *gin.Engine) error {
 
 	r.Use(otelgin.Middleware(
 		common.Name,
-		otelgin.WithFilter(shouldTraceRequest)),
-	)
+		otelgin.WithFilter(shouldTraceRequest),
+		// The query can hold ID tokens and sign-in codes, which the request log leaves out as well
+		otelgin.WithSpanStartOptions(trace.WithAttributes(semconv.URLQuery(""))),
+	))
 
 	return nil
 }
@@ -192,7 +195,13 @@ func registerRoutes(r *gin.Engine, svc *services, auth *authz.Middleware, rateLi
 		r.Use(svc.testModule.Middleware())
 	}
 
-	err := frontend.RegisterFrontend(r, svc.userSignUpModule.IsInitialAdminSetupCompleted)
+	err := frontend.RegisterFrontend(r, svc.userSignUpModule.IsInitialAdminSetupCompleted, func(ctx context.Context) (string, error) {
+		cfg, err := svc.appConfigService.GetConfig(ctx)
+		if err != nil {
+			return "", err
+		}
+		return cfg.AppName.String(), nil
+	})
 	if errors.Is(err, frontend.ErrFrontendNotIncluded) {
 		slog.Warn("Frontend is not included in the build. Skipping frontend registration.")
 	} else if err != nil {
@@ -391,7 +400,7 @@ func newHTTPServer(protocols *http.Protocols, config *serverConfig, requestsCtx 
 		ReadHeaderTimeout: 10 * time.Second,
 		// A client that withholds its body or leaves its connection open would hold the memory and the connection forever
 		// The body timeout allows for the largest upload on a slow line, and the idle one is longer than the keep-alive of common reverse proxies
-		// There is no write timeout, because it would cut off long polls and syncs
+		// There is no WriteTimeout, because it starts with the request and would cut off long polls and syncs, so limitedWriter times each write instead
 		ReadTimeout: 2 * time.Minute,
 		IdleTimeout: 3 * time.Minute,
 		Protocols:   protocols,
@@ -401,10 +410,26 @@ func newHTTPServer(protocols *http.Protocols, config *serverConfig, requestsCtx 
 		// Shutdown waits for the requests still running once the server stopped waiting for them, since they may use the actor host
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			background.Do(func() {
-				(*config.handler.Load()).ServeHTTP(w, req)
+				(*config.handler.Load()).ServeHTTP(limitedWriter{ResponseWriter: w, timeout: 2 * time.Minute}, req)
 			})
 		}),
 	}
+}
+
+// limitedWriter gives up on a response when the client takes longer than the timeout to accept a write, since a client could otherwise hold any number of responses open forever
+type limitedWriter struct {
+	http.ResponseWriter
+
+	timeout time.Duration
+}
+
+func (w limitedWriter) Write(data []byte) (int, error) {
+	_ = http.NewResponseController(w.ResponseWriter).SetWriteDeadline(time.Now().Add(w.timeout))
+	return w.ResponseWriter.Write(data)
+}
+
+func (w limitedWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }
 
 // headAsGet converts HEAD requests to GET, since Gin routes don't match them, and middleware.HeadMiddleware converts them back later
@@ -519,6 +544,7 @@ func shutdownServer(config *serverConfig) error {
 func initLogger(r *gin.Engine) {
 	loggerSkipPathsPrefix := []string{
 		"GET /api/application-assets/logo",
+		"GET /api/application-assets/square-logo",
 		"GET /api/application-assets/background",
 		"GET /api/application-assets/favicon",
 		"GET /api/application-assets/email",

@@ -43,7 +43,13 @@
 				<div
 					class="bg-primary-control/8 relative grid size-full place-items-center overflow-hidden rounded-full"
 				>
-					{#each [{ on: success, fill: 'bg-success-soft' }, { on: warning, fill: 'bg-warning-soft' }, { on: error, fill: 'bg-danger-soft' }] as layer (layer.fill)}
+					{#each
+						[
+							{ on: success, fill: 'bg-success-soft' },
+							{ on: warning, fill: 'bg-warning-soft' },
+							{ on: error, fill: 'bg-danger-soft' }
+						] as layer (layer.fill)
+					}
 						<div
 							class={cn(
 								'absolute inset-0 transition-[clip-path] duration-(--dur-slow) ease-(--ease-out)',
@@ -65,7 +71,13 @@
 							<Icon class="size-9" />
 						{/if}
 					</div>
-					{#each [{ on: success, icon: CheckIcon, color: 'text-success-solid' }, { on: warning, icon: WarningIcon, color: 'text-warning-solid' }, { on: error, icon: CrossIcon, color: 'text-danger-solid size-6.5' }] as glyph (glyph.color)}
+					{#each
+						[
+							{ on: success, icon: CheckIcon, color: 'text-success-solid' },
+							{ on: warning, icon: WarningIcon, color: 'text-warning-solid' },
+							{ on: error, icon: CrossIcon, color: 'text-danger-solid size-6.5' }
+						] as glyph (glyph.color)
+					}
 						<glyph.icon
 							class={cn(
 								glyphClass,

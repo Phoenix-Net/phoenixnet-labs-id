@@ -203,7 +203,7 @@
 					y="2"
 					width="228"
 					height="228"
-					style:rx="calc(26px * var(--tile-radius-scale, 1))"
+					style:rx="calc(26px * var(--svg-radius-scale, 1))"
 					fill="none"
 					stroke="var(--border)"
 					stroke-width="3"
@@ -213,7 +213,7 @@
 					y="2"
 					width="228"
 					height="228"
-					style:rx="calc(26px * var(--tile-radius-scale, 1))"
+					style:rx="calc(26px * var(--svg-radius-scale, 1))"
 					fill="none"
 					stroke="var(--fg)"
 					stroke-width="3"
@@ -228,9 +228,11 @@
 				value={request!.verificationUriComplete}
 				role="img"
 				aria-label={m.device_login_qr_code()}
-				class={compact
-					? 'w-[68%] rounded-[calc(10px*var(--tile-radius-scale,1))] p-2'
-					: 'w-[62%] rounded-[calc(18px*var(--tile-radius-scale,1))] p-4'}
+				class={
+					compact
+						? 'w-[68%] rounded-[calc(10px*var(--tile-radius-scale,1))] p-2'
+						: 'w-[62%] rounded-[calc(18px*var(--tile-radius-scale,1))] p-4'
+				}
 			/>
 		</div>
 		<div class="flex max-w-64 flex-col gap-1">

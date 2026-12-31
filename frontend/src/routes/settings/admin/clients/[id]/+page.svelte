@@ -185,7 +185,7 @@
 	{#snippet tags()}
 		<Badge variant="outline">{typeLabel(client)}</Badge>
 		{#if client.clientType === 'cimd'}
-			<Badge variant="outline">{m.metadata_document()}</Badge>
+			<Badge variant="outline">{m.cimd()}</Badge>
 		{/if}
 	{/snippet}
 	{#snippet actions()}
@@ -260,9 +260,9 @@
 				existingClient={client}
 				defaultSigningAlgorithm={data.oidcConfiguration.id_token_signing_alg_values_supported[0]}
 				categories={data.categories}
-				claimMappingPolicies={data.features?.claimMappings.enabled
-					? data.claimMappingPolicies
-					: undefined}
+				claimMappingPolicies={
+					data.features?.claimMappings.enabled ? data.claimMappingPolicies : undefined
+				}
 				callback={updateClient}
 			/>
 		</Tabs.Content>

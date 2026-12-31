@@ -27,9 +27,11 @@
 				{#each yearItems as yearItem (yearItem.value)}
 					<option
 						value={yearItem.value}
-						selected={value !== undefined
-							? yearItem.value === value
-							: yearItem.value === selectedYearItem.value}
+						selected={
+							value !== undefined
+								? yearItem.value === value
+								: yearItem.value === selectedYearItem?.value
+						}
 					>
 						{yearItem.label}
 					</option>
@@ -39,7 +41,8 @@
 				class="text-control [&>svg]:text-fg-muted flex h-(--cell-size) items-center gap-1 rounded-sm ps-2 pe-1 font-medium select-none [&>svg]:size-3.5"
 				aria-hidden="true"
 			>
-				{yearItems.find((item) => item.value === value)?.label || selectedYearItem.label}
+				<!-- The shown month can lie before the first year that can be picked, which then has no item -->
+				{yearItems.find((item) => item.value === value)?.label ?? selectedYearItem?.label ?? value}
 				<ChevronDownIcon class={cn('size-4', className)} />
 			</span>
 		{/snippet}
