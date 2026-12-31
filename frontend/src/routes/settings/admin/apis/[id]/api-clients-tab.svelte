@@ -141,7 +141,7 @@
 							{entry.client.name}
 						</a>
 						{#if entry.client.clientType === 'cimd'}
-							<Badge variant="outline">{m.metadata_document()}</Badge>
+							<Badge variant="outline">{m.cimd()}</Badge>
 						{/if}
 					</span>
 					<span class="text-caption text-fg-muted">{summary(entry)}</span>
@@ -199,12 +199,12 @@
 						hasLogo={client.hasLogo || client.hasDarkLogo}
 						size={24}
 					/>
-					<span class="text-control text-fg min-w-0 flex-1 truncate font-medium">
-						{client.name}
+					<span class="flex min-w-0 flex-1 items-center gap-2">
+						<span class="text-control text-fg truncate font-medium">{client.name}</span>
+						{#if client.clientType === 'cimd'}
+							<Badge variant="outline">{m.cimd()}</Badge>
+						{/if}
 					</span>
-					{#if client.clientType === 'cimd'}
-						<Badge variant="outline">{m.metadata_document()}</Badge>
-					{/if}
 				</button>
 			{:else}
 				<p class="text-control text-fg-muted flex min-h-(--row-2line) items-center px-4">

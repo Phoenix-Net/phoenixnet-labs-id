@@ -450,12 +450,17 @@
 								hasLogo={client.hasLogo || client.hasDarkLogo}
 								size={24}
 							/>
-							<a
-								href="/settings/admin/clients/{encodeClientIdParam(client.id)}"
-								class="text-control text-fg focus-visible:outline-ring min-w-0 flex-1 truncate rounded-xs font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-							>
-								{client.name}
-							</a>
+							<span class="flex min-w-0 flex-1 items-center gap-2">
+								<a
+									href="/settings/admin/clients/{encodeClientIdParam(client.id)}"
+									class="text-control text-fg focus-visible:outline-ring truncate rounded-xs font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+								>
+									{client.name}
+								</a>
+								{#if client.clientType === 'cimd'}
+									<Badge variant="outline">{m.cimd()}</Badge>
+								{/if}
+							</span>
 							<Button
 								variant="ghost"
 								size="icon-xs"
@@ -496,9 +501,11 @@
 				</div>
 				<SettingRow
 					title={m.default_policy()}
-					description={policy.isDefault
-						? m.default_policy_on_description()
-						: m.default_policy_off_description()}
+					description={
+						policy.isDefault
+							? m.default_policy_on_description()
+							: m.default_policy_off_description()
+					}
 				>
 					{#snippet control(props)}
 						<Switch {...props} disabled={policy.isDefault} bind:checked={$inputs.isDefault.value} />
@@ -533,10 +540,12 @@
 				},
 				signal
 			)
-			.then((res) => res.data)}
+			.then((res) => res.data)
+	}
 	row={ClientRow}
 	confirmLabel={(n) =>
-		n === 0 ? m.assign() : n === 1 ? m.assign_one_client() : m.assign_count_clients({ count: n })}
+		n === 0 ? m.assign() : n === 1 ? m.assign_one_client() : m.assign_count_clients({ count: n })
+	}
 	onConfirm={assignClients}
 />
 
@@ -547,5 +556,10 @@
 		hasLogo={client.hasLogo || client.hasDarkLogo}
 		size={24}
 	/>
-	<span class="text-control text-fg min-w-0 flex-1 truncate font-medium">{client.name}</span>
+	<span class="flex min-w-0 flex-1 items-center gap-2">
+		<span class="text-control text-fg truncate font-medium">{client.name}</span>
+		{#if client.clientType === 'cimd'}
+			<Badge variant="outline">{m.cimd()}</Badge>
+		{/if}
+	</span>
 {/snippet}
